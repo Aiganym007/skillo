@@ -1,3 +1,4 @@
+import { useLanguage } from '@/context/LanguageContext';
 import { X } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 
@@ -10,6 +11,7 @@ interface ModalProps {
 }
 
 export function Modal({ open, onClose, title, children, maxWidth = 'max-w-lg' }: ModalProps) {
+  const { l } = useLanguage();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -42,7 +44,7 @@ export function Modal({ open, onClose, title, children, maxWidth = 'max-w-lg' }:
           <button
             onClick={onClose}
             className="cursor-pointer rounded-lg p-1.5 text-ink-muted transition hover:bg-gray-100 hover:text-ink"
-            aria-label="Close"
+            aria-label={l("Close")}
           >
             <X className="h-5 w-5" />
           </button>

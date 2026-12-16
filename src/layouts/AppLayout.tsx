@@ -71,7 +71,7 @@ function Section({ items, title }: { items: NavItem[]; title?: TranslationKey })
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { user } = useApp();
-  const { t } = useLanguage();
+  const { l } = useLanguage();
 
   return (
     <div className="flex h-full flex-col" onClick={onNavigate}>
@@ -91,7 +91,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <Avatar student={user} size="md" />
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold text-ink">{user.name}</span>
-            <span className="block truncate text-xs text-ink-muted">{user.university}</span>
+            <span className="block truncate text-xs text-ink-muted">{l(user.university)}</span>
           </span>
         </NavLink>
       </div>
@@ -110,7 +110,7 @@ const mobileNav: NavItem[] = [
 export function AppLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const location = useLocation();
-  const { t } = useLanguage();
+  const { t, l } = useLanguage();
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -131,7 +131,7 @@ export function AppLayout() {
             <button
               onClick={() => setDrawerOpen(false)}
               className="absolute right-3 top-4 cursor-pointer rounded-lg p-1.5 text-ink-muted hover:bg-gray-100"
-              aria-label="Close menu"
+              aria-label={l("Close menu")}
             >
               <X className="h-5 w-5" />
             </button>
@@ -146,7 +146,7 @@ export function AppLayout() {
           <button
             onClick={() => setDrawerOpen(true)}
             className="grid h-10 w-10 cursor-pointer place-items-center rounded-xl text-ink-muted transition hover:bg-gray-100 lg:hidden"
-            aria-label="Open menu"
+            aria-label={l("Open menu")}
           >
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />

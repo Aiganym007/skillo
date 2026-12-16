@@ -10,7 +10,7 @@ import { Button } from '@/components/Button';
 
 export function ProgressPage() {
   const { goals, addGoal } = useApp();
-  const { t } = useLanguage();
+  const { t, l } = useLanguage();
   const [showAdd, setShowAdd] = useState(false);
   const [skill, setSkill] = useState('');
   const [milestone, setMilestone] = useState('');
@@ -66,8 +66,8 @@ export function ProgressPage() {
               <div key={g.id} className="card p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="truncate font-bold text-ink">{g.skill}</h3>
-                    <p className="mt-0.5 truncate text-xs text-ink-muted">{g.milestone}</p>
+                    <h3 className="truncate font-bold text-ink">{l(g.skill)}</h3>
+                    <p className="mt-0.5 truncate text-xs text-ink-muted">{l(g.milestone)}</p>
                   </div>
                   <span className="chip shrink-0 bg-primary-50 text-primary-700">{g.progress}%</span>
                 </div>
@@ -78,7 +78,7 @@ export function ProgressPage() {
                   />
                 </div>
                 <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-subtle">
-                  <CalendarDays className="h-3.5 w-3.5" /> Target: {g.deadline}
+                  <CalendarDays className="h-3.5 w-3.5" /> {l("Target")}: {l(g.deadline)}
                 </p>
               </div>
             ))}
@@ -98,14 +98,14 @@ export function ProgressPage() {
                   <CheckCircle2 className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-ink">{a.title}</p>
+                  <p className="truncate text-sm font-semibold text-ink">{l(a.title)}</p>
                   <p className="truncate text-xs text-ink-muted">
-                    {a.date}
-                    {a.partnerName ? ` · with ${a.partnerName}` : ''}
+                    {l(a.date)}
+                    {a.partnerName ? ` · ${l("with")} ${a.partnerName}` : ''}
                   </p>
                 </div>
                 <span className="chip shrink-0 bg-surface capitalize text-ink-muted">
-                  {a.type.replace('-', ' ')}
+                  {l(a.type.replace('-', ' '))}
                 </span>
               </div>
             ))}
@@ -117,23 +117,23 @@ export function ProgressPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="label" htmlFor="goal-skill">{t('progress.skill')}</label>
-            <input id="goal-skill" className="input" value={skill} onChange={(e) => setSkill(e.target.value)} placeholder="IELTS preparation" />
+            <input id="goal-skill" className="input" value={skill} onChange={(e) => setSkill(e.target.value)} placeholder={l("IELTS preparation")} />
           </div>
           <div>
             <label className="label" htmlFor="goal-milestone">{t('progress.milestone')}</label>
-            <input id="goal-milestone" className="input" value={milestone} onChange={(e) => setMilestone(e.target.value)} placeholder="Pass a mock speaking test" />
+            <input id="goal-milestone" className="input" value={milestone} onChange={(e) => setMilestone(e.target.value)} placeholder={l("Pass a mock speaking test")} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="label" htmlFor="goal-deadline">{t('progress.deadline')}</label>
-              <input id="goal-deadline" className="input" value={deadline} onChange={(e) => setDeadline(e.target.value)} placeholder="Mar 2027" />
+              <input id="goal-deadline" className="input" value={deadline} onChange={(e) => setDeadline(e.target.value)} placeholder={l("Mar 2027")} />
             </div>
             <div>
-              <label className="label" htmlFor="goal-progress">Starting progress (%)</label>
+              <label className="label" htmlFor="goal-progress">{l("Starting progress (%)")}</label>
               <input id="goal-progress" type="number" min={0} max={100} className="input" value={progress} onChange={(e) => setProgress(Number(e.target.value))} />
             </div>
           </div>
-          {error && <p className="rounded-xl bg-error-light px-4 py-2.5 text-sm font-medium text-error">{error}</p>}
+          {error && <p className="rounded-xl bg-error-light px-4 py-2.5 text-sm font-medium text-error">{l(error)}</p>}
           <div className="flex gap-2 pt-1">
             <Button type="submit" className="flex-1">{t('common.create')}</Button>
             <Button variant="outline" onClick={() => setShowAdd(false)}>{t('common.cancel')}</Button>

@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { User, Camera, Check, Pencil, MapPin, GraduationCap, Heart, Wrench, Lightbulb, CalendarDays } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
+import { mockStudents } from '@/data/students';
+import { canonicalLabel } from '@/i18n/content';
 import { useLanguage } from '@/context/LanguageContext';
 import type { TranslationKey } from '@/i18n/translations';
 import { Avatar } from '@/components/Avatar';
@@ -9,7 +11,7 @@ import { PageHeader } from '@/components/PageHeader';
 
 export function ProfilePage() {
   const { user, updateProfile } = useApp();
-  const { t } = useLanguage();
+  const { t, l, language } = useLanguage();
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -42,7 +44,8 @@ export function ProfilePage() {
       setError('Please fill in your name, university and degree.');
       return;
     }
-    const toList = (v: string) => v.split(',').map((x) => x.trim()).filter(Boolean);
+    const catalog = mockStudents.flatMap((s) => [...s.interests, ...s.skillsToTeach, ...s.skillsToLearn]);
+    const toList = (v: string) => v.split(',').map((x) => canonicalLabel(x, catalog, language)).filter(Boolean);
     updateProfile({
       name,
       university,
@@ -103,7 +106,7 @@ export function ProfilePage() {
                 />
               </label>
             </div>
-            <p className="text-sm text-ink-muted">A friendly photo helps other students recognize you.</p>
+            <p className="text-sm text-ink-muted">{l("A friendly photo helps other students recognize you.")}</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -122,7 +125,7 @@ export function ProfilePage() {
               <label className="label" htmlFor="pf-year">{t('setup.year')}</label>
               <select id="pf-year" className="input" value={year} onChange={(e) => setYear(Number(e.target.value))}>
                 {[1, 2, 3, 4, 5, 6].map((y) => (
-                  <option key={y} value={y}>Year {y}</option>
+                  <option key={y} value={y}>{l("Year")} {y}</option>
                 ))}
               </select>
             </div>
@@ -134,7 +137,7 @@ export function ProfilePage() {
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label className="label" htmlFor="pf-int">{t('profile.interests')}</label>
-              <input id="pf-int" className="input" value={interests} onChange={(e) => setInterests(e.target.value)} placeholder="Chess, Hiking" />
+              <input id="pf-int" className="input" value={interests} onChange={(e) => setInterests(e.target.value)} placeholder={l("Chess, Hiking")} />
             </div>
             <div>
               <label className="label" htmlFor="pf-teach">{t('profile.teaches')}</label>
@@ -142,10 +145,10 @@ export function ProfilePage() {
             </div>
             <div>
               <label className="label" htmlFor="pf-learn">{t('profile.learns')}</label>
-              <input id="pf-learn" className="input" value={learn} onChange={(e) => setLearn(e.target.value)} placeholder="English, Guitar" />
+              <input id="pf-learn" className="input" value={learn} onChange={(e) => setLearn(e.target.value)} placeholder={l("English, Guitar")} />
             </div>
           </div>
-          {error && <p className="rounded-xl bg-error-light px-4 py-2.5 text-sm font-medium text-error">{error}</p>}
+          {error && <p className="rounded-xl bg-error-light px-4 py-2.5 text-sm font-medium text-error">{l(error)}</p>}
           <div className="flex gap-2 pt-1">
             <Button type="submit">{t('common.save')}</Button>
             <Button variant="outline" onClick={() => setEditing(false)}>{t('common.cancel')}</Button>
@@ -161,11 +164,11 @@ export function ProfilePage() {
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-muted">
                   <span className="flex items-center gap-1.5">
                     <GraduationCap className="h-4 w-4 text-primary-500" />
-                    {user.degree} · Year {user.year}
+                    {l(user.degree)} · {l("Year")} {user.year}
                   </span>
                   <span className="flex items-center gap-1.5">
                     <MapPin className="h-4 w-4 text-primary-500" />
-                    {user.university}
+                    {l(user.university)}
                   </span>
                 </p>
                 <p className="mt-2 text-xs font-semibold text-primary-600">
@@ -175,7 +178,7 @@ export function ProfilePage() {
             </div>
             <div className="mt-5 border-t border-gray-100 pt-5">
               <p className="label">{t('profile.about')}</p>
-              <p className="text-sm leading-relaxed text-ink-muted">{user.bio}</p>
+              <p className="text-sm leading-relaxed text-ink-muted">{l(user.bio)}</p>
             </div>
           </div>
 
@@ -186,7 +189,7 @@ export function ProfilePage() {
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {user.interests.map((x) => (
-                  <span key={x} className="chip bg-rose-50 text-rose-700">{x}</span>
+                  <span key={x} className="chip bg-rose-50 text-rose-700">{l(x)}</span>
                 ))}
               </div>
             </div>
@@ -202,7 +205,7 @@ export function ProfilePage() {
                 ))}
               </div>
               <p className="mt-3 text-xs text-ink-muted">
-                {t('profile.format')}: {user.format}
+                {t('profile.format')}: {l(user.format)}
               </p>
             </div>
             <div className="card p-5">
@@ -211,7 +214,7 @@ export function ProfilePage() {
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {user.skillsToTeach.map((x) => (
-                  <span key={x} className="chip bg-emerald-50 text-emerald-700">{x}</span>
+                  <span key={x} className="chip bg-emerald-50 text-emerald-700">{l(x)}</span>
                 ))}
               </div>
             </div>
@@ -221,7 +224,7 @@ export function ProfilePage() {
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {user.skillsToLearn.map((x) => (
-                  <span key={x} className="chip bg-amber-50 text-amber-700">{x}</span>
+                  <span key={x} className="chip bg-amber-50 text-amber-700">{l(x)}</span>
                 ))}
               </div>
             </div>

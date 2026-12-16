@@ -1,3 +1,4 @@
+
 interface LogoProps {
   size?: 'sm' | 'md' | 'lg';
   showText?: boolean;
@@ -11,31 +12,37 @@ const sizes = {
 
 export function Logo({ size = 'md', showText = true }: LogoProps) {
   const s = sizes[size];
+
   return (
     <span className="inline-flex items-center gap-2.5">
-      <span className={`${s.box} grid place-items-center rounded-xl bg-primary-600 shadow-soft`}>
-        <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
+      <span
+        className={`${s.box} grid shrink-0 place-items-center rounded-xl bg-[#7254D5] shadow-soft`}
+      >
+        <svg
+          viewBox="0 0 70 70"
+          fill="none"
+          className="h-full w-full"
+          aria-hidden="true"
+        >
           <path
-            d="M12 3.5c-2.1-1.2-4.8-1.7-7.5-1v17c2.7-.7 5.4-.2 7.5 1 2.1-1.2 4.8-1.7 7.5-1v-17c-2.7-.7-5.4-.2-7.5 1z"
-            className="fill-white/25"
-          />
-          <path
-            d="M12 3.5v17"
-            className="stroke-white"
-            strokeWidth="1.4"
+            d="M48 19 C20 2 10 33 34 35 C60 37 48 65 21 49"
+            stroke="white"
+            strokeWidth="8"
             strokeLinecap="round"
           />
-          <path
-            d="M6.8 8.2c1.3-.3 2.6-.1 3.7.5M6.8 11.2c1.3-.3 2.6-.1 3.7.5M13.5 8.7c1.1-.6 2.4-.8 3.7-.5M13.5 11.7c1.1-.6 2.4-.8 3.7-.5"
-            className="stroke-white"
-            strokeWidth="1.4"
-            strokeLinecap="round"
+
+          <circle
+            cx="54"
+            cy="12"
+            r="4"
+            fill="#D8CAFF"
           />
         </svg>
       </span>
+
       {showText && (
         <span className={`${s.text} font-extrabold tracking-tight text-ink`}>
-          Skillo
+          skillo<span className="text-primary-600">.</span>
         </span>
       )}
     </span>

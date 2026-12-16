@@ -1,14 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MessageCircle, Send, ArrowLeft } from 'lucide-react';
 import { mockConversations } from '@/data/social';
 import { getStudent } from '@/services/matching';
 import { useLanguage } from '@/context/LanguageContext';
 import { Avatar } from '@/components/Avatar';
-import { PageHeader } from '@/components/PageHeader';
 import { EmptyState } from '@/components/EmptyState';
 
 export function MessagesPage() {
-  const { t } = useLanguage();
+  const { t, l } = useLanguage();
   const [conversations, setConversations] = useState(mockConversations);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -21,8 +20,6 @@ export function MessagesPage() {
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [active?.messages.length, activeId]);
-
-  const lastMessage = null;
 
   const send = () => {
     const text = draft.trim();
@@ -73,7 +70,7 @@ export function MessagesPage() {
                 <Avatar student={other} size="md" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-ink">{other.name}</p>
-                  <p className="truncate text-xs text-ink-muted">{last?.text}</p>
+                  <p className="truncate text-xs text-ink-muted">{last ? (last.id.startsWith("cm") ? l(last.text) : last.text) : ""}</p>
                 </div>
               </button>
             );
@@ -91,14 +88,14 @@ export function MessagesPage() {
                     setMobileOpen(false);
                   }}
                   className="cursor-pointer rounded-lg p-1.5 text-ink-muted hover:bg-gray-100 lg:hidden"
-                  aria-label="Back"
+                  aria-label={l("Back")}
                 >
                   <ArrowLeft className="h-5 w-5" />
                 </button>
                 <Avatar student={partner} size="sm" />
                 <div>
                   <p className="text-sm font-bold text-ink">{partner.name}</p>
-                  <p className="text-xs text-ink-muted">{partner.degree}</p>
+                  <p className="text-xs text-ink-muted">{l(partner.degree)}</p>
                 </div>
               </div>
               <div className="flex-1 space-y-3 overflow-y-auto bg-surface px-4 py-5">
@@ -111,9 +108,9 @@ export function MessagesPage() {
                           mine ? 'rounded-br-md bg-primary-600 text-white' : 'rounded-bl-md bg-white text-ink'
                         }`}
                       >
-                        {m.text}
+                        {m.id.startsWith("cm") ? l(m.text) : m.text}
                         <span className={`mt-1 block text-right text-[10px] ${mine ? 'text-primary-200' : 'text-ink-subtle'}`}>
-                          {m.time}
+                          {l(m.time)}
                         </span>
                       </div>
                     </div>
@@ -146,7 +143,7 @@ export function MessagesPage() {
               <EmptyState
                 icon={<MessageCircle className="h-7 w-7" />}
                 title={t('messages.empty')}
-                description="Pick a conversation from the left to continue chatting."
+                description={l("Pick a conversation from the left to continue chatting.")}
               />
             </div>
           )}

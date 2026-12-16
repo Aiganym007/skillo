@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Compass, Heart, MessageCircle, Search, Users2 } from 'lucide-react';
+import type { TranslationKey } from '@/i18n/translations';
 import type { MatchResult } from '@/types';
 import { mockStudents } from '@/data/students';
 import { computeMatch } from '@/services/matching';
@@ -19,7 +20,7 @@ function scoreColor(score: number) {
 function MatchCard({ result }: { result: MatchResult }) {
   const { student: s, score, sharedInterests, youCanLearn, youCanTeach, sharedDays } = result;
   const { connectedIds, connect, disconnect } = useApp();
-  const { t } = useLanguage();
+  const { t, l } = useLanguage();
   const connected = connectedIds.includes(s.id);
 
   return (
@@ -29,9 +30,9 @@ function MatchCard({ result }: { result: MatchResult }) {
         <div className="min-w-0 flex-1">
           <h3 className="truncate font-bold text-ink">{s.name}</h3>
           <p className="mt-0.5 truncate text-xs text-ink-muted">
-            {s.degree} · Year {s.year}
+            {l(s.degree)} · {l("Year")} {s.year}
           </p>
-          <p className="mt-0.5 truncate text-xs text-ink-subtle">{s.university}</p>
+          <p className="mt-0.5 truncate text-xs text-ink-subtle">{l(s.university)}</p>
         </div>
         <div className={`flex flex-col items-center rounded-2xl px-3 py-2 ${scoreColor(score)}`}>
           <span className="text-lg font-extrabold leading-none">{score}%</span>
@@ -39,7 +40,7 @@ function MatchCard({ result }: { result: MatchResult }) {
         </div>
       </div>
 
-      <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-ink-muted">{s.bio}</p>
+      <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-ink-muted">{l(s.bio)}</p>
 
       <div className="mt-4 space-y-2.5 text-sm">
         {sharedInterests.length > 0 && (
@@ -47,7 +48,7 @@ function MatchCard({ result }: { result: MatchResult }) {
             <Heart className="h-3.5 w-3.5 text-rose-500" />
             <span className="text-ink-muted">{t('discover.sharedInterests')}:</span>
             {sharedInterests.map((x) => (
-              <span key={x} className="chip bg-rose-50 capitalize text-rose-700">{x}</span>
+              <span key={x} className="chip bg-rose-50 capitalize text-rose-700">{l(x)}</span>
             ))}
           </p>
         )}
@@ -55,7 +56,7 @@ function MatchCard({ result }: { result: MatchResult }) {
           <p className="flex flex-wrap items-center gap-1.5">
             <span className="text-ink-muted">{t('discover.canTeachYou')}:</span>
             {youCanLearn.map((x) => (
-              <span key={x} className="chip bg-primary-50 capitalize text-primary-700">{x}</span>
+              <span key={x} className="chip bg-primary-50 capitalize text-primary-700">{l(x)}</span>
             ))}
           </p>
         )}
@@ -63,12 +64,12 @@ function MatchCard({ result }: { result: MatchResult }) {
           <p className="flex flex-wrap items-center gap-1.5">
             <span className="text-ink-muted">{t('discover.wantsToLearn')}:</span>
             {youCanTeach.map((x) => (
-              <span key={x} className="chip bg-emerald-50 capitalize text-emerald-700">{x}</span>
+              <span key={x} className="chip bg-emerald-50 capitalize text-emerald-700">{l(x)}</span>
             ))}
           </p>
         )}
         {sharedDays.length > 0 && (
-          <p className="text-xs text-ink-subtle">Free together: {sharedDays.join(', ')}</p>
+          <p className="text-xs text-ink-subtle">{l("Free together")}: {sharedDays.map((d) => t(`weekdays.${d}` as TranslationKey)).join(', ')}</p>
         )}
       </div>
 
@@ -102,7 +103,7 @@ function MatchCard({ result }: { result: MatchResult }) {
 
 export function DiscoverPage() {
   const { user } = useApp();
-  const { t } = useLanguage();
+  const { t, l } = useLanguage();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'friends' | 'skills'>('all');
 
@@ -119,17 +120,17 @@ export function DiscoverPage() {
       list = list.filter(
         (r) =>
           r.student.name.toLowerCase().includes(q) ||
-          r.student.degree.toLowerCase().includes(q) ||
-          [...r.student.interests, ...r.student.skillsToTeach].some((x) => x.toLowerCase().includes(q))
+          [r.student.degree, l(r.student.degree)].some((x) => x.toLowerCase().includes(q) || l(x).toLowerCase().includes(q)) ||
+          [...r.student.interests, ...r.student.skillsToTeach].some((x) => x.toLowerCase().includes(q) || l(x).toLowerCase().includes(q))
       );
     }
     return list;
-  }, [user, query, filter]);
+  }, [user, query, filter, l]);
 
   const filters: { key: typeof filter; label: string }[] = [
-    { key: 'all', label: 'All students' },
-    { key: 'friends', label: 'Shared interests' },
-    { key: 'skills', label: 'Skill match' },
+    { key: 'all', label: l("All students") },
+    { key: 'friends', label: l("Shared interests") },
+    { key: 'skills', label: l("Skill match") },
   ];
 
   return (
@@ -141,7 +142,7 @@ export function DiscoverPage() {
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
           <input
             className="input pl-10"
-            placeholder="Search by name, skill or interest..."
+            placeholder={l("Search by name, skill or interest...")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -165,7 +166,7 @@ export function DiscoverPage() {
         <EmptyState
           icon={<Users2 className="h-7 w-7" />}
           title={t('discover.empty')}
-          description="Try a different search or add more interests to your profile."
+          description={l("Try a different search or add more interests to your profile.")}
         />
       ) : (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">

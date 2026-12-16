@@ -24,7 +24,7 @@ const categoryIcon: Record<MeetupCategory, typeof BookOpen> = {
 
 function MeetupCard({ meetup, onOpen }: { meetup: Meetup; onOpen: (m: Meetup) => void }) {
   const { joinedMeetupIds, toggleMeetup } = useApp();
-  const { t } = useLanguage();
+  const { t, l } = useLanguage();
   const host = getStudent(meetup.hostId);
   const Icon = categoryIcon[meetup.category];
   const joined = joinedMeetupIds.includes(meetup.id);
@@ -35,26 +35,26 @@ function MeetupCard({ meetup, onOpen }: { meetup: Meetup; onOpen: (m: Meetup) =>
       <div className="flex items-start justify-between gap-3">
         <span className={`chip ${categoryColors[meetup.category]}`}>
           <Icon className="h-3.5 w-3.5" />
-          {meetup.category}
+          {l(meetup.category)}
         </span>
         <span className="text-xs font-medium text-ink-subtle">
           {meetup.attendees.length}/{meetup.capacity} {t('meetups.attending')}
         </span>
       </div>
-      <h3 className="mt-3 font-bold leading-snug text-ink">{meetup.title}</h3>
-      <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-muted">{meetup.description}</p>
+      <h3 className="mt-3 font-bold leading-snug text-ink"><button type="button" className="text-left hover:text-primary-600 hover:underline" onClick={() => onOpen(meetup)}>{l(meetup.title)}</button></h3>
+      <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-muted">{l(meetup.description)}</p>
       <div className="mt-4 space-y-1.5 text-sm text-ink-muted">
         <p className="flex items-center gap-2">
           <CalendarDays className="h-4 w-4 text-primary-500" />
-          {meetup.date} · {meetup.time}
+          {l(meetup.date)} · {l(meetup.time)}
         </p>
         <p className="flex items-center gap-2">
           <MapPin className="h-4 w-4 text-primary-500" />
-          {meetup.location}
+          {l(meetup.location)}
         </p>
         <p className="flex items-center gap-2">
           <Users className="h-4 w-4 text-primary-500" />
-          {t('meetups.hostedBy')} {host?.name ?? 'Student'}
+          {t('meetups.hostedBy')} {host?.name ?? l("Student")}
         </p>
       </div>
       <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-4">
@@ -75,7 +75,7 @@ function MeetupCard({ meetup, onOpen }: { meetup: Meetup; onOpen: (m: Meetup) =>
           disabled={!joined && full}
           onClick={() => toggleMeetup(meetup.id)}
         >
-          {joined ? t('meetups.joined') : full ? 'Full' : t('common.join')}
+          {joined ? t('meetups.joined') : full ? l("Full") : t('common.join')}
         </Button>
       </div>
     </article>
@@ -84,21 +84,21 @@ function MeetupCard({ meetup, onOpen }: { meetup: Meetup; onOpen: (m: Meetup) =>
 
 function MeetupDetailsModal({ meetup, onClose }: { meetup: Meetup; onClose: () => void }) {
   const { joinedMeetupIds, toggleMeetup } = useApp();
-  const { t } = useLanguage();
+  const { t, l } = useLanguage();
   const host = getStudent(meetup.hostId);
   const joined = joinedMeetupIds.includes(meetup.id);
 
   return (
-    <Modal open onClose={onClose} title={meetup.title}>
+    <Modal open onClose={onClose} title={l(meetup.title)}>
       <div className="space-y-4">
-        <span className={`chip ${categoryColors[meetup.category]}`}>{meetup.category}</span>
-        <p className="text-sm leading-relaxed text-ink-muted">{meetup.description}</p>
+        <span className={`chip ${categoryColors[meetup.category]}`}>{l(meetup.category)}</span>
+        <p className="text-sm leading-relaxed text-ink-muted">{l(meetup.description)}</p>
         <div className="space-y-2 rounded-xl bg-surface p-4 text-sm text-ink">
           <p className="flex items-center gap-2">
-            <CalendarDays className="h-4 w-4 text-primary-500" /> {meetup.date} · {meetup.time}
+            <CalendarDays className="h-4 w-4 text-primary-500" /> {l(meetup.date)} · {l(meetup.time)}
           </p>
           <p className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-primary-500" /> {meetup.location}
+            <MapPin className="h-4 w-4 text-primary-500" /> {l(meetup.location)}
           </p>
           <p className="flex items-center gap-2">
             <Users className="h-4 w-4 text-primary-500" /> {meetup.attendees.length}/{meetup.capacity}{' '}
@@ -106,7 +106,7 @@ function MeetupDetailsModal({ meetup, onClose }: { meetup: Meetup; onClose: () =
           </p>
         </div>
         <div>
-          <p className="label">Attendees</p>
+          <p className="label">{l("Attendees")}</p>
           <div className="flex flex-wrap gap-2">
             {meetup.attendees.map((id) => {
               const s = getStudent(id);
@@ -124,7 +124,7 @@ function MeetupDetailsModal({ meetup, onClose }: { meetup: Meetup; onClose: () =
             <Avatar student={host} size="md" />
             <div>
               <p className="text-sm font-bold text-ink">{host.name}</p>
-              <p className="text-xs text-ink-muted">{host.degree}</p>
+              <p className="text-xs text-ink-muted">{l(host.degree)}</p>
             </div>
           </div>
         )}
@@ -149,7 +149,7 @@ function MeetupDetailsModal({ meetup, onClose }: { meetup: Meetup; onClose: () =
 
 function CreateMeetupModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { createMeetup, user } = useApp();
-  const { t } = useLanguage();
+  const { t, l } = useLanguage();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<MeetupCategory>('Study');
@@ -182,18 +182,18 @@ function CreateMeetupModal({ open, onClose }: { open: boolean; onClose: () => vo
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="label" htmlFor="mu-title">{t('meetups.name')}</label>
-          <input id="mu-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Weekly study jam" />
+          <input id="mu-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={l("Weekly study jam")} />
         </div>
         <div>
           <label className="label" htmlFor="mu-desc">{t('meetups.description')}</label>
-          <textarea id="mu-desc" rows={3} className="input resize-none" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What will happen at your meetup?" />
+          <textarea id="mu-desc" rows={3} className="input resize-none" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={l("What will happen at your meetup?")} />
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="label" htmlFor="mu-cat">{t('meetups.category')}</label>
             <select id="mu-cat" className="input" value={category} onChange={(e) => setCategory(e.target.value as MeetupCategory)}>
               {meetupCategories.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c} value={c}>{l(c)}</option>
               ))}
             </select>
           </div>
@@ -203,20 +203,20 @@ function CreateMeetupModal({ open, onClose }: { open: boolean; onClose: () => vo
           </div>
           <div>
             <label className="label" htmlFor="mu-date">{t('meetups.date')}</label>
-            <input id="mu-date" className="input" value={date} onChange={(e) => setDate(e.target.value)} placeholder="Dec 30, 2026" />
+            <input id="mu-date" className="input" value={date} onChange={(e) => setDate(e.target.value)} placeholder={l("Dec 30, 2026")} />
           </div>
           <div>
             <label className="label" htmlFor="mu-time">{t('meetups.time')}</label>
-            <input id="mu-time" className="input" value={time} onChange={(e) => setTime(e.target.value)} placeholder="6:00 PM" />
+            <input id="mu-time" className="input" value={time} onChange={(e) => setTime(e.target.value)} placeholder={l("6:00 PM")} />
           </div>
         </div>
         <div>
           <label className="label" htmlFor="mu-loc">{t('meetups.location')}</label>
-          <input id="mu-loc" className="input" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Library, Room 204" />
+          <input id="mu-loc" className="input" value={location} onChange={(e) => setLocation(e.target.value)} placeholder={l("Library, Room 204")} />
         </div>
-        {error && <p className="rounded-xl bg-error-light px-4 py-2.5 text-sm font-medium text-error">{error}</p>}
+        {error && <p className="rounded-xl bg-error-light px-4 py-2.5 text-sm font-medium text-error">{l(error)}</p>}
         <p className="text-xs text-ink-subtle">
-          Creating as {user.name}. Demo data only — meetups are not persisted yet.
+          {l("Creating as")} {user.name}. {l("Demo data only — meetups are not persisted yet.")}
         </p>
         <div className="flex gap-2 pt-1">
           <Button type="submit" className="flex-1">{t('common.create')}</Button>
@@ -229,7 +229,7 @@ function CreateMeetupModal({ open, onClose }: { open: boolean; onClose: () => vo
 
 export function MeetupsPage() {
   const { meetups } = useApp();
-  const { t } = useLanguage();
+  const { t, l } = useLanguage();
   const [category, setCategory] = useState<MeetupCategory | 'All'>('All');
   const [showCreate, setShowCreate] = useState(false);
   const [details, setDetails] = useState<Meetup | null>(null);
@@ -262,7 +262,7 @@ export function MeetupsPage() {
               category === c ? 'bg-primary-600 text-white shadow-soft' : 'bg-white text-ink-muted hover:bg-primary-50'
             }`}
           >
-            {c}
+            {l(c)}
           </button>
         ))}
       </div>

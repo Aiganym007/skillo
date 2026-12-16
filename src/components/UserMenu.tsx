@@ -7,7 +7,7 @@ import { useLanguage } from '@/context/LanguageContext';
 
 export function UserMenu() {
   const { user, signOut } = useApp();
-  const { t } = useLanguage();
+  const { t, l } = useLanguage();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -31,7 +31,7 @@ export function UserMenu() {
       <button
         onClick={() => setOpen((o) => !o)}
         className="flex cursor-pointer items-center gap-2 rounded-xl p-1.5 transition hover:bg-gray-100"
-        aria-label="Account menu"
+        aria-label={l("Account menu")}
       >
         <Avatar student={user} size="sm" />
         <span className="hidden max-w-28 truncate text-sm font-semibold text-ink lg:block">{user.name}</span>
@@ -41,7 +41,7 @@ export function UserMenu() {
         <div className="absolute right-0 top-full z-40 mt-2 w-56 overflow-hidden rounded-2xl border border-gray-200/70 bg-white py-1.5 shadow-lift">
           <div className="border-b border-gray-100 px-4 pb-2.5 pt-2">
             <p className="truncate text-sm font-bold text-ink">{user.name}</p>
-            <p className="truncate text-xs text-ink-muted">{user.university}</p>
+            <p className="truncate text-xs text-ink-muted">{l(user.university)}</p>
           </div>
           {items.map(({ label, icon: Icon, to }) => (
             <button

@@ -41,7 +41,7 @@ function Toggle({
 }
 
 export function SettingsPage() {
-  const { t } = useLanguage();
+  const { t, l } = useLanguage();
   const [emailNotifications, setEmailNotifications] = useState(true);
   const [pushNotifications, setPushNotifications] = useState(false);
   const [profileVisibility, setProfileVisibility] = useState(true);
@@ -64,26 +64,26 @@ export function SettingsPage() {
               checked={emailNotifications}
               onChange={setEmailNotifications}
               label={t('settings.emailNotifications')}
-              description="Weekly digest and important updates"
+              description={l("Weekly digest and important updates")}
             />
             <Toggle
               checked={pushNotifications}
               onChange={setPushNotifications}
               label={t('settings.pushNotifications')}
-              description="New messages, requests and meetup reminders"
+              description={l("New messages, requests and meetup reminders")}
             />
           </div>
         </section>
 
         <section className="card p-6">
           <p className="label flex items-center gap-2">
-            <Eye className="h-4 w-4 text-primary-600" /> Privacy
+            <Eye className="h-4 w-4 text-primary-600" /> {l("Privacy")}
           </p>
           <Toggle
             checked={profileVisibility}
             onChange={setProfileVisibility}
             label={t('settings.profileVisibility')}
-            description="Other students can find you through matching"
+            description={l("Other students can find you through matching")}
           />
         </section>
 
@@ -93,7 +93,7 @@ export function SettingsPage() {
           </p>
           <button
             className="cursor-pointer rounded-xl bg-primary-50 px-4 py-2.5 text-sm font-semibold text-primary-700 transition hover:bg-primary-100"
-            onClick={() => alert('Password change will be available once the backend is connected.')}
+            onClick={() => alert(l("Password change will be available once the backend is connected."))}
           >
             {t('settings.changePassword')}
           </button>

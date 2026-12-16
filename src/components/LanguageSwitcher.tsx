@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { languageNames } from '@/i18n/translations';
 import { Languages } from 'lucide-react';

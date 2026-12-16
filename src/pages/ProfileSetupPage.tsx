@@ -3,8 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { Camera, Info, Plus } from 'lucide-react';
 import { Button } from '@/components/Button';
 import { Logo } from '@/components/Logo';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useApp } from '@/context/AppContext';
+import { canonicalLabel } from '@/i18n/content';
 import { useLanguage } from '@/context/LanguageContext';
+import type { TranslationKey } from '@/i18n/translations';
 import type { Student } from '@/types';
 
 const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -24,10 +27,11 @@ function TagInput({
   placeholder: string;
   suggestions: string[];
 }) {
+  const { l, language } = useLanguage();
   const [draft, setDraft] = useState('');
 
   const add = (raw: string) => {
-    const v = raw.trim();
+    const v = canonicalLabel(raw, [...interestSuggestions, ...teachSuggestions, ...learnSuggestions], language);
     if (v && !values.some((x) => x.toLowerCase() === v.toLowerCase())) onChange([...values, v]);
     setDraft('');
   };
@@ -37,12 +41,12 @@ function TagInput({
       <div className="flex flex-wrap gap-2 rounded-xl border border-gray-200 bg-white p-2 focus-within:border-primary-400 focus-within:ring-2 focus-within:ring-primary-200">
         {values.map((v) => (
           <span key={v} className="chip bg-primary-50 text-primary-700">
-            {v}
+            {l(v)}
             <button
               type="button"
               onClick={() => onChange(values.filter((x) => x !== v))}
               className="ml-0.5 cursor-pointer text-primary-400 hover:text-primary-700"
-              aria-label={`Remove ${v}`}
+              aria-label={`${l("Remove")} ${l(v)}`}
             >
               ×
             </button>
@@ -74,7 +78,7 @@ function TagInput({
               className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-gray-300 px-2.5 py-1 text-xs font-medium text-ink-muted transition hover:border-primary-400 hover:text-primary-600"
             >
               <Plus className="h-3 w-3" />
-              {s}
+              {l(s)}
             </button>
           ))}
       </div>
@@ -84,7 +88,7 @@ function TagInput({
 
 export function ProfileSetupPage() {
   const { user, updateProfile } = useApp();
-  const { t } = useLanguage();
+  const { t, l } = useLanguage();
   const navigate = useNavigate();
 
   const [name, setName] = useState(user.name);
@@ -116,9 +120,10 @@ export function ProfileSetupPage() {
   return (
     <div className="min-h-screen bg-surface">
       <header className="border-b border-gray-200/70 bg-white">
-        <div className="mx-auto flex h-16 max-w-3xl items-center px-4 sm:px-6">
+        <div className="mx-auto flex min-h-16 max-w-3xl flex-wrap items-center gap-2 px-4 py-2 sm:px-6">
           <Logo size="md" />
-          <span className="ml-auto text-xs font-semibold uppercase tracking-wider text-ink-subtle">Step 2 of 2</span>
+          <div className="ml-auto"><LanguageSwitcher /></div>
+          <span className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">{l("Step 2 of 2")}</span>
         </div>
       </header>
 
@@ -128,12 +133,12 @@ export function ProfileSetupPage() {
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-6">
           <section className="card p-6">
-            <h2 className="mb-4 font-bold text-ink">Basics</h2>
+            <h2 className="mb-4 font-bold text-ink">{l("Basics")}</h2>
             <div className="flex items-center gap-5">
               <div className="relative">
                 <img
                   src={user.avatarUrl}
-                  alt="Profile"
+                  alt={l("Profile")}
                   className="h-20 w-20 rounded-2xl object-cover"
                 />
                 <label
@@ -157,7 +162,7 @@ export function ProfileSetupPage() {
                 </label>
               </div>
               <p className="text-sm text-ink-muted">
-                A friendly photo helps other students recognize you. You can change it anytime.
+                {l("A friendly photo helps other students recognize you. You can change it anytime.")}
               </p>
             </div>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -177,7 +182,7 @@ export function ProfileSetupPage() {
                 <label className="label" htmlFor="su-year">{t('setup.year')}</label>
                 <select id="su-year" className="input" value={year} onChange={(e) => setYear(Number(e.target.value))}>
                   {[1, 2, 3, 4, 5, 6].map((y) => (
-                    <option key={y} value={y}>Year {y}</option>
+                    <option key={y} value={y}>{l("Year")} {y}</option>
                   ))}
                 </select>
               </div>
@@ -196,12 +201,12 @@ export function ProfileSetupPage() {
           </section>
 
           <section className="card p-6">
-            <h2 className="mb-1 font-bold text-ink">Interests & skills</h2>
+            <h2 className="mb-1 font-bold text-ink">{l("Interests & skills")}</h2>
             <p className="mb-4 text-xs text-ink-muted">{t('setup.interestsHint')}</p>
             <div className="space-y-5">
               <div>
                 <label className="label">{t('setup.interests')}</label>
-                <TagInput values={interests} onChange={setInterests} placeholder="Chess, Hiking, Music..." suggestions={interestSuggestions} />
+                <TagInput values={interests} onChange={setInterests} placeholder={l("Chess, Hiking, Music...")} suggestions={interestSuggestions} />
               </div>
               <div>
                 <label className="label">{t('setup.teach')}</label>
@@ -209,13 +214,13 @@ export function ProfileSetupPage() {
               </div>
               <div>
                 <label className="label">{t('setup.learn')}</label>
-                <TagInput values={learn} onChange={setLearn} placeholder="English, Guitar..." suggestions={learnSuggestions} />
+                <TagInput values={learn} onChange={setLearn} placeholder={l("English, Guitar...")} suggestions={learnSuggestions} />
               </div>
             </div>
           </section>
 
           <section className="card p-6">
-            <h2 className="mb-4 font-bold text-ink">Preferences</h2>
+            <h2 className="mb-4 font-bold text-ink">{l("Preferences")}</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="label" htmlFor="su-format">{t('setup.format')}</label>
@@ -226,7 +231,7 @@ export function ProfileSetupPage() {
                   onChange={(e) => setFormat(e.target.value as Student['format'])}
                 >
                   {formats.map((f) => (
-                    <option key={f} value={f}>{f}</option>
+                    <option key={f} value={f}>{l(f)}</option>
                   ))}
                 </select>
               </div>
@@ -246,14 +251,14 @@ export function ProfileSetupPage() {
                     }`}
                     aria-pressed={availability.includes(d)}
                   >
-                    {d}
+                    {t(`weekdays.${d}` as TranslationKey)}
                   </button>
                 ))}
               </div>
             </div>
           </section>
 
-          {error && <p className="rounded-xl bg-error-light px-4 py-2.5 text-sm font-medium text-error">{error}</p>}
+          {error && <p className="rounded-xl bg-error-light px-4 py-2.5 text-sm font-medium text-error">{l(error)}</p>}
 
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" size="lg">
@@ -266,8 +271,7 @@ export function ProfileSetupPage() {
           <div className="flex items-start gap-2 rounded-xl bg-primary-50 p-3.5">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-600" />
             <p className="text-xs leading-relaxed text-primary-800">
-              This preview saves changes in memory only. Profile data will be stored securely in
-              Supabase once the backend is connected.
+              {l("This preview saves changes in memory only. Profile data will be stored securely in Supabase once the backend is connected.")}
             </p>
           </div>
         </form>

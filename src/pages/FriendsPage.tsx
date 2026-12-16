@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { EmptyState } from '@/components/EmptyState';
 
 function FriendRow({ id, action }: { id: string; action?: React.ReactNode }) {
+  const { l } = useLanguage();
   const student = getStudent(id);
   if (!student) return null;
   return (
@@ -17,7 +18,7 @@ function FriendRow({ id, action }: { id: string; action?: React.ReactNode }) {
       <Avatar student={student} size="md" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-bold text-ink">{student.name}</p>
-        <p className="truncate text-xs text-ink-muted">{student.degree} · Year {student.year}</p>
+        <p className="truncate text-xs text-ink-muted">{l(student.degree)} · {l("Year")} {student.year}</p>
       </div>
       <div className="flex shrink-0 gap-2">{action}</div>
     </div>
@@ -26,7 +27,7 @@ function FriendRow({ id, action }: { id: string; action?: React.ReactNode }) {
 
 export function FriendsPage() {
   const { connect, disconnect, connectedIds } = useApp();
-  const { t } = useLanguage();
+  const { t, l } = useLanguage();
   const [requests, setRequests] = useState(mockFriendRequests);
   const [tab, setTab] = useState<'all' | 'incoming' | 'outgoing'>('all');
 
@@ -81,9 +82,9 @@ export function FriendsPage() {
                     <Avatar student={s} size="md" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-ink">{s?.name}</p>
-                      <p className="line-clamp-2 text-xs leading-relaxed text-ink-muted">{r.message}</p>
+                      <p className="line-clamp-2 text-xs leading-relaxed text-ink-muted">{l(r.message)}</p>
                       <p className="mt-1 flex items-center gap-1 text-[11px] text-ink-subtle">
-                        <Clock className="h-3 w-3" /> {r.date} · {r.direction === 'incoming' ? t('friends.incoming') : t('friends.outgoing')}
+                        <Clock className="h-3 w-3" /> {l(r.date)} · {r.direction === 'incoming' ? t('friends.incoming') : t('friends.outgoing')}
                       </p>
                     </div>
                   </div>
@@ -99,7 +100,7 @@ export function FriendsPage() {
                       </>
                     ) : (
                       <span className="chip bg-surface text-ink-muted">
-                        <Send className="h-3 w-3" /> Awaiting reply
+                        <Send className="h-3 w-3" /> {l("Awaiting reply")}
                       </span>
                     )}
                   </div>
@@ -131,7 +132,7 @@ export function FriendsPage() {
                     <Button size="sm" variant="secondary">
                       <MessageCircle className="h-4 w-4" />
                     </Button>
-                    <Button size="sm" variant="danger" onClick={() => disconnect(id)} aria-label="Remove friend">
+                    <Button size="sm" variant="danger" onClick={() => disconnect(id)} aria-label={l("Remove friend")}>
                       <UserMinus className="h-4 w-4" />
                     </Button>
                   </>

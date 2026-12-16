@@ -23,7 +23,7 @@ const activityIcon: Record<ActivityItem['type'], typeof Users> = {
 
 export function DashboardPage() {
   const { user, stats, joinedMeetupIds, meetups } = useApp();
-  const { t } = useLanguage();
+  const { t, l } = useLanguage();
 
   const upcoming = meetups
     .filter((m) => joinedMeetupIds.includes(m.id))
@@ -123,15 +123,15 @@ export function DashboardPage() {
                     <CalendarDays className="h-5 w-5" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold text-ink">{m.title}</p>
+                    <p className="truncate text-sm font-bold text-ink">{l(m.title)}</p>
                     <p className="truncate text-xs text-ink-muted">
-                      {m.date} · {m.time}
+                      {l(m.date)} · {l(m.time)}
                     </p>
                     <p className="flex items-center gap-1 text-xs text-ink-subtle">
-                      <MapPin className="h-3 w-3" /> {m.location}
+                      <MapPin className="h-3 w-3" /> {l(m.location)}
                     </p>
                   </div>
-                  <span className="chip shrink-0 bg-primary-50 text-primary-700">{m.attendees} going</span>
+                  <span className="chip shrink-0 bg-primary-50 text-primary-700">{l("Attendees")}: {m.attendees}</span>
                 </div>
               ))}
             </div>
@@ -170,8 +170,8 @@ export function DashboardPage() {
                     <span className="absolute -left-[30px] grid h-6 w-6 place-items-center rounded-full bg-primary-50 text-primary-600 ring-4 ring-white">
                       <Icon className="h-3 w-3" />
                     </span>
-                    <p className="text-sm font-medium leading-snug text-ink">{a.text}</p>
-                    <p className="mt-0.5 text-xs text-ink-subtle">{a.time}</p>
+                    <p className="text-sm font-medium leading-snug text-ink">{l(a.text)}</p>
+                    <p className="mt-0.5 text-xs text-ink-subtle">{l(a.time)}</p>
                   </li>
                 );
               })}

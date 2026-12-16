@@ -36,7 +36,7 @@ interface ManagedMeetup {
 }
 
 export function AdminPage() {
-  const { t } = useLanguage();
+  const { t, l } = useLanguage();
   const [tab, setTab] = useState<AdminTab>('overview');
   const [users, setUsers] = useState<ManagedUser[]>(
     mockStudents.map((s) => ({ id: s.id, name: s.name, university: s.university, degree: s.degree }))
@@ -144,10 +144,10 @@ export function AdminPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-ink">{u.name}</p>
                   <p className="truncate text-xs text-ink-muted">
-                    {u.degree} · {u.university}
+                    {l(u.degree)} · {l(u.university)}
                   </p>
                 </div>
-                <Button size="sm" variant="danger" aria-label="Delete user" onClick={() => setUsers((prev) => prev.filter((x) => x.id !== u.id))}>
+                <Button size="sm" variant="danger" aria-label={l("Delete user")} onClick={() => setUsers((prev) => prev.filter((x) => x.id !== u.id))}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
@@ -171,12 +171,12 @@ export function AdminPage() {
                   <CalendarDays className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-ink">{m.title}</p>
+                  <p className="truncate text-sm font-bold text-ink">{l(m.title)}</p>
                   <p className="truncate text-xs text-ink-muted">
-                    {m.category} · {m.attendees} attendees
+                    {l(m.category)} · {l("Attendees")}: {m.attendees}
                   </p>
                 </div>
-                <Button size="sm" variant="danger" aria-label="Delete meetup" onClick={() => setMeetups((prev) => prev.filter((x) => x.id !== m.id))}>
+                <Button size="sm" variant="danger" aria-label={l("Delete meetup")} onClick={() => setMeetups((prev) => prev.filter((x) => x.id !== m.id))}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
@@ -201,26 +201,26 @@ export function AdminPage() {
           >
             <input
               className="input flex-1"
-              placeholder="New category name"
+              placeholder={l("New category name")}
               value={newCategory}
               onChange={(e) => setNewCategory(e.target.value)}
-              aria-label="New category name"
+              aria-label={l("New category name")}
             />
             <Button type="submit">
               <Plus className="h-4 w-4" /> {t('admin.addCategory')}
             </Button>
           </form>
           {categories.length === 0 ? (
-            <EmptyState icon={<Wrench className="h-7 w-7" />} title="No categories yet." />
+            <EmptyState icon={<Wrench className="h-7 w-7" />} title={l("No categories yet.")} />
           ) : (
             <div className="card flex flex-wrap gap-2 p-4">
               {categories.map((c) => (
                 <span key={c} className="chip bg-primary-50 text-primary-700">
-                  {c}
+                  {l(c)}
                   <button
                     onClick={() => setCategories((prev) => prev.filter((x) => x !== c))}
                     className="ml-0.5 cursor-pointer text-primary-400 hover:text-primary-700"
-                    aria-label={`Delete category ${c}`}
+                    aria-label={`${l("Delete category")} ${l(c)}`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -235,7 +235,7 @@ export function AdminPage() {
         <section>
           <h2 className="mb-3 font-bold text-ink">{t('admin.reports')}</h2>
           {mockFriendRequests.length === 0 ? (
-            <EmptyState icon={<Flag className="h-7 w-7" />} title="No reports pending." />
+            <EmptyState icon={<Flag className="h-7 w-7" />} title={l("No reports pending.")} />
           ) : (
             <div className="card divide-y divide-gray-100 p-2">
               {mockFriendRequests.map((r) => (
@@ -244,11 +244,11 @@ export function AdminPage() {
                     <Flag className="h-4 w-4" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-ink">Sample report #{r.id}</p>
-                    <p className="truncate text-xs text-ink-muted">Awaiting moderation review</p>
+                    <p className="truncate text-sm font-semibold text-ink">{l("Sample report")} #{r.id}</p>
+                    <p className="truncate text-xs text-ink-muted">{l("Awaiting moderation review")}</p>
                   </div>
                   <Button size="sm" variant="outline" onClick={() => void r}>
-                    Resolve
+                    {l("Resolve")}
                   </Button>
                 </div>
               ))}
@@ -260,18 +260,18 @@ export function AdminPage() {
       <Modal open={showAddUser} onClose={() => setShowAddUser(false)} title={t('admin.addUser')}>
         <form onSubmit={addUser} className="space-y-4">
           <div>
-            <label className="label" htmlFor="adm-name">Full name</label>
+            <label className="label" htmlFor="adm-name">{l("Full name")}</label>
             <input id="adm-name" className="input" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div>
-            <label className="label" htmlFor="adm-uni">University</label>
+            <label className="label" htmlFor="adm-uni">{l("University")}</label>
             <input id="adm-uni" className="input" value={university} onChange={(e) => setUniversity(e.target.value)} />
           </div>
           <div>
-            <label className="label" htmlFor="adm-deg">Degree</label>
+            <label className="label" htmlFor="adm-deg">{l("Degree")}</label>
             <input id="adm-deg" className="input" value={degree} onChange={(e) => setDegree(e.target.value)} />
           </div>
-          {error && <p className="rounded-xl bg-error-light px-4 py-2.5 text-sm font-medium text-error">{error}</p>}
+          {error && <p className="rounded-xl bg-error-light px-4 py-2.5 text-sm font-medium text-error">{l(error)}</p>}
           <div className="flex gap-2 pt-1">
             <Button type="submit" className="flex-1">{t('common.create')}</Button>
             <Button variant="outline" onClick={() => setShowAddUser(false)}>{t('common.cancel')}</Button>
@@ -282,18 +282,18 @@ export function AdminPage() {
       <Modal open={showAddMeetup} onClose={() => setShowAddMeetup(false)} title={t('admin.addMeetup')}>
         <form onSubmit={addMeetup} className="space-y-4">
           <div>
-            <label className="label" htmlFor="adm-mu-title">Meetup name</label>
+            <label className="label" htmlFor="adm-mu-title">{l("Meetup name")}</label>
             <input id="adm-mu-title" className="input" value={meetupTitle} onChange={(e) => setMeetupTitle(e.target.value)} />
           </div>
           <div>
-            <label className="label" htmlFor="adm-mu-cat">Category</label>
+            <label className="label" htmlFor="adm-mu-cat">{l("Category")}</label>
             <select id="adm-mu-cat" className="input" value={meetupCategory} onChange={(e) => setMeetupCategory(e.target.value as typeof meetupCategory)}>
               {categories.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c} value={c}>{l(c)}</option>
               ))}
             </select>
           </div>
-          {error && <p className="rounded-xl bg-error-light px-4 py-2.5 text-sm font-medium text-error">{error}</p>}
+          {error && <p className="rounded-xl bg-error-light px-4 py-2.5 text-sm font-medium text-error">{l(error)}</p>}
           <div className="flex gap-2 pt-1">
             <Button type="submit" className="flex-1">{t('common.create')}</Button>
             <Button variant="outline" onClick={() => setShowAddMeetup(false)}>{t('common.cancel')}</Button>

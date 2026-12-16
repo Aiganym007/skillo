@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { Search, User, Wrench, CalendarDays } from 'lucide-react';
 import { mockStudents } from '@/data/students';
 import { useApp } from '@/context/AppContext';
-import { Avatar } from './Avatar';
 import { useLanguage } from '@/context/LanguageContext';
 import type { TranslationKey } from '@/i18n/translations';
 
@@ -29,7 +28,7 @@ const categoryIcons: Record<Category, typeof User> = {
 };
 
 export function GlobalSearch() {
-  const { t } = useLanguage();
+  const { t, l } = useLanguage();
   const { meetups } = useApp();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -49,9 +48,9 @@ export function GlobalSearch() {
     if (q.length < 2) return [];
 
     const students: Result[] = mockStudents
-      .filter((s) => s.id !== 'me' && s.name.toLowerCase().includes(q))
+      .filter((s) => s.id !== 'me' && [s.name, s.university, l(s.university), s.degree, l(s.degree), ...s.interests, ...s.interests.map(l)].some((x) => x.toLowerCase().includes(q)))
       .slice(0, 3)
-      .map((s) => ({ type: 'students', label: s.name, sublabel: `${s.degree} · Year ${s.year}`, to: '/profile' }));
+      .map((s) => ({ type: 'students', label: s.name, sublabel: `${l(s.degree)} · ${l("Year")} ${s.year}`, to: '/profile' }));
 
     const skills: Result[] = Array.from(
       new Set(
@@ -60,17 +59,17 @@ export function GlobalSearch() {
           .flatMap((s) => [...s.skillsToTeach, ...s.skillsToLearn])
       )
     )
-      .filter((sk) => sk.toLowerCase().includes(q))
+      .filter((sk) => (sk.toLowerCase().includes(q) || l(sk).toLowerCase().includes(q)))
       .slice(0, 3)
-      .map((sk) => ({ type: 'skills', label: sk, sublabel: 'Tap to see matching students', to: '/discover' }));
+      .map((sk) => ({ type: 'skills', label: l(sk), sublabel: l('Tap to see matching students'), to: '/discover' }));
 
     const meetupResults: Result[] = meetups
-      .filter((m) => m.title.toLowerCase().includes(q))
+      .filter((m) => [m.title, l(m.title), m.category, l(m.category), m.description, l(m.description)].some((x) => x.toLowerCase().includes(q)))
       .slice(0, 3)
-      .map((m) => ({ type: 'meetups', label: m.title, sublabel: `${m.date} · ${m.location}`, to: '/meetups' }));
+      .map((m) => ({ type: 'meetups', label: l(m.title), sublabel: `${l(m.date)} · ${l(m.location)}`, to: '/meetups' }));
 
     return [...students, ...skills, ...meetupResults];
-  }, [query, meetups]);
+  }, [query, meetups, l]);
 
   const grouped = useMemo(() => {
     const map = new Map<Category, Result[]>();
@@ -99,7 +98,7 @@ export function GlobalSearch() {
       {open && query.trim().length >= 2 && (
         <div className="absolute left-0 right-0 top-full z-40 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-gray-200/70 bg-white p-2 shadow-lift">
           {results.length === 0 ? (
-            <p className="px-3 py-4 text-center text-sm text-ink-muted">No results for “{query}”</p>
+            <p className="px-3 py-4 text-center text-sm text-ink-muted">{l("No results for")} “{query}”</p>
           ) : (
             [...grouped.entries()].map(([category, items]) => {
               const Icon = categoryIcons[category];

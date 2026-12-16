@@ -24,7 +24,7 @@ const cannedReply =
   'This is a preview answer. Once the Skillo backend is connected, I will analyze your profile, interests and meetups to give you a real, personalized answer here.';
 
 export function AiPage() {
-  const { t } = useLanguage();
+  const { t, l } = useLanguage();
   const [entries, setEntries] = useState<ChatEntry[]>([]);
   const [draft, setDraft] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
@@ -69,10 +69,10 @@ export function AiPage() {
                   {suggestions.map((s) => (
                     <button
                       key={s}
-                      onClick={() => send(s)}
+                      onClick={() => send(l(s))}
                       className="cursor-pointer rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-ink-muted transition hover:border-primary-300 hover:text-primary-700"
                     >
-                      {s}
+                      {l(s)}
                     </button>
                   ))}
                 </div>
@@ -93,7 +93,7 @@ export function AiPage() {
                       <Sparkles className="h-3.5 w-3.5" />
                     </span>
                   )}
-                  {e.text}
+                  {e.role === "ai" ? l(e.text) : e.text}
                 </div>
               </div>
             ))
