@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -24,5 +25,14 @@
   }
   .chip {
     @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold;
+  }
+}
+@layer base {
+  html, body {
+    font-family: 'Inter', sans-serif;
+  }
+
+  button, input, textarea, select {
+    font-family: inherit;
   }
 }

@@ -28,7 +28,7 @@ export default {
         error: { DEFAULT: '#DC2626', light: '#FCEBEB' },
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        sans: ['Inter', 'sans-serif'],
       },
       boxShadow: {
         soft: '0 1px 3px rgba(31, 41, 55, 0.06), 0 4px 16px rgba(31, 41, 55, 0.06)',
