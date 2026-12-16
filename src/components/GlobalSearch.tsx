@@ -1,0 +1,138 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Search, User, Wrench, CalendarDays } from 'lucide-react';
+import { mockStudents } from '@/data/students';
+import { useApp } from '@/context/AppContext';
+import { Avatar } from './Avatar';
+import { useLanguage } from '@/context/LanguageContext';
+import type { TranslationKey } from '@/i18n/translations';
+
+type Category = 'students' | 'skills' | 'meetups';
+
+interface Result {
+  type: Category;
+  label: string;
+  sublabel: string;
+  to?: string;
+}
+
+const categoryLabels: Record<Category, TranslationKey> = {
+  students: 'common.students',
+  skills: 'common.skills',
+  meetups: 'common.meetups',
+};
+
+const categoryIcons: Record<Category, typeof User> = {
+  students: User,
+  skills: Wrench,
+  meetups: CalendarDays,
+};
+
+export function GlobalSearch() {
+  const { t } = useLanguage();
+  const { meetups } = useApp();
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onClick);
+    return () => document.removeEventListener('mousedown', onClick);
+  }, []);
+
+  const results = useMemo<Result[]>(() => {
+    const q = query.trim().toLowerCase();
+    if (q.length < 2) return [];
+
+    const students: Result[] = mockStudents
+      .filter((s) => s.id !== 'me' && s.name.toLowerCase().includes(q))
+      .slice(0, 3)
+      .map((s) => ({ type: 'students', label: s.name, sublabel: `${s.degree} · Year ${s.year}`, to: '/profile' }));
+
+    const skills: Result[] = Array.from(
+      new Set(
+        mockStudents
+          .filter((s) => s.id !== 'me')
+          .flatMap((s) => [...s.skillsToTeach, ...s.skillsToLearn])
+      )
+    )
+      .filter((sk) => sk.toLowerCase().includes(q))
+      .slice(0, 3)
+      .map((sk) => ({ type: 'skills', label: sk, sublabel: 'Tap to see matching students', to: '/discover' }));
+
+    const meetupResults: Result[] = meetups
+      .filter((m) => m.title.toLowerCase().includes(q))
+      .slice(0, 3)
+      .map((m) => ({ type: 'meetups', label: m.title, sublabel: `${m.date} · ${m.location}`, to: '/meetups' }));
+
+    return [...students, ...skills, ...meetupResults];
+  }, [query, meetups]);
+
+  const grouped = useMemo(() => {
+    const map = new Map<Category, Result[]>();
+    results.forEach((r) => {
+      const list = map.get(r.type) ?? [];
+      list.push(r);
+      map.set(r.type, list);
+    });
+    return map;
+  }, [results]);
+
+  return (
+    <div ref={ref} className="relative hidden md:block md:w-72 lg:w-96">
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
+      <input
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        placeholder={t('common.searchPlaceholder')}
+        className="input pl-10"
+        aria-label={t('common.search')}
+      />
+      {open && query.trim().length >= 2 && (
+        <div className="absolute left-0 right-0 top-full z-40 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-gray-200/70 bg-white p-2 shadow-lift">
+          {results.length === 0 ? (
+            <p className="px-3 py-4 text-center text-sm text-ink-muted">No results for “{query}”</p>
+          ) : (
+            [...grouped.entries()].map(([category, items]) => {
+              const Icon = categoryIcons[category];
+              return (
+                <div key={category} className="mb-1 last:mb-0">
+                  <p className="px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
+                    {t(categoryLabels[category])}
+                  </p>
+                  {items.map((r, i) => (
+                    <button
+                      key={`${r.label}-${i}`}
+                      onClick={() => {
+                        setOpen(false);
+                        setQuery('');
+                        if (r.to) navigate(r.to);
+                      }}
+                      className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-primary-50"
+                    >
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary-50 text-primary-600">
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold text-ink">{r.label}</span>
+                        <span className="block truncate text-xs text-ink-muted">{r.sublabel}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
