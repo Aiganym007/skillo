@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnnouncementsPanel } from '@/components/AnnouncementsPanel';
 
 import {
   LayoutDashboard,
@@ -270,6 +271,7 @@ export function DashboardPage() {
         }!`}
         subtitle={t('brand.tagline')}
       />
+      <AnnouncementsPanel />
 
       {loading ? (
         <div className="card flex items-center justify-center gap-3 p-12 text-ink-muted">

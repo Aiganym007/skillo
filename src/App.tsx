@@ -3,6 +3,9 @@ import { AppProvider, useApp } from '@/context/AppContext';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import { indexStudents } from '@/services/matching';
 import { mockStudents } from '@/data/students';
+import { AdminProvider } from '@/context/AdminContext';
+import { RequireAdmin } from '@/components/RequireAdmin';
+import { AdminPage } from '@/pages/AdminPage';
 
 indexStudents(mockStudents);
 import { AppLayout } from '@/layouts/AppLayout';
@@ -40,30 +43,32 @@ export default function App() {
     <LanguageProvider>
       <BrowserRouter>
         <AppProvider>
-          <Routes>
-            <Route element={<LandingLayout />}>
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-            </Route>
-            <Route element={<RequireAuth />}>
-              <Route path="/setup" element={<ProfileSetupPage />} />
-              <Route element={<AppLayout />}>
-                <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/discover" element={<DiscoverPage />} />
-                <Route path="/meetups" element={<MeetupsPage />} />
-                <Route path="/friends" element={<FriendsPage />} />
-                <Route path="/messages" element={<MessagesPage />} />
-                <Route path="/ai" element={<AiPage />} />
-                <Route path="/progress" element={<ProgressPage />} />
-                <Route path="/achievements" element={<AchievementsPage />} />
-                <Route path="/profile" element={<ProfilePage />} />
-                <Route path="/settings" element={<SettingsPage />} />
-                <Route path="/admin" element={<Navigate to="/dashboard" replace />} />
+          <AdminProvider>
+            <Routes>
+              <Route element={<LandingLayout />}>
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
               </Route>
-            </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+              <Route element={<RequireAuth />}>
+                <Route path="/setup" element={<ProfileSetupPage />} />
+                <Route element={<AppLayout />}>
+                  <Route path="/dashboard" element={<DashboardPage />} />
+                  <Route path="/discover" element={<DiscoverPage />} />
+                  <Route path="/meetups" element={<MeetupsPage />} />
+                  <Route path="/friends" element={<FriendsPage />} />
+                  <Route path="/messages" element={<MessagesPage />} />
+                  <Route path="/ai" element={<AiPage />} />
+                  <Route path="/progress" element={<ProgressPage />} />
+                  <Route path="/achievements" element={<AchievementsPage />} />
+                  <Route path="/profile" element={<ProfilePage />} />
+                  <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="/admin" element={ <RequireAdmin> <AdminPage /> </RequireAdmin>}/>
+                </Route>
+              </Route>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </AdminProvider>
         </AppProvider>
       </BrowserRouter>
     </LanguageProvider>
