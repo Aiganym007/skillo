@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { formatMeetupDate, meetupStatus } from '@/services/meetupLogic';
 import { educationDescription } from '@/services/educationDisplay';
 import { FriendshipActions, FriendshipFeedback } from '@/components/FriendshipActions';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -106,6 +108,11 @@ function StudentProfile({ result, onClose }: { result: MatchResult; onClose: () 
   const { student, score, breakdown } = result;
   const { t, l, language } = useLanguage();
   const number = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
+  const { meetupState } = useApp();
+  const organized = meetupState.status === 'ready' ? meetupState.items.filter(meetup =>
+    meetup.organizer.id === student.id && meetupStatus(meetup, meetupState.now) === 'upcoming')
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)).slice(0, 3) : [];
+
   return (
     <Modal open onClose={onClose} title={t('discover.viewProfile')} maxWidth="max-w-xl">
       <div className="space-y-5">
@@ -127,6 +134,13 @@ function StudentProfile({ result, onClose }: { result: MatchResult; onClose: () 
         <Tags label={t('profile.interests')} values={student.interests} color="bg-rose-50 text-rose-700" />
         <Tags label={t('profile.availability')} values={student.availability.map(day => t(`weekdays.${day}` as TranslationKey))} color="bg-primary-50 text-primary-700" />
         <p className="text-sm text-ink-muted"><strong>{t('profile.format')}</strong> · {student.format ? l(student.format) : t('profile.empty')}</p>
+        {organized.length > 0 && <div className="space-y-2">
+          <h4 className="label">{t('meetups.section.upcoming')}</h4>
+          {organized.map(meetup => <Link className="card block p-3 text-sm hover:shadow-lift" key={meetup.id} to={`/meetups?meetup=${meetup.id}`}>
+            <span className="block break-words font-semibold text-primary-700">{meetup.title}</span>
+            <span className="text-xs text-ink-muted">{formatMeetupDate(meetup.startsAt, language)}</span>
+          </Link>)}
+        </div>}
         <div className="rounded-xl bg-primary-50 p-4">
           <h4 className="mb-2 font-bold text-primary-700">{score}% · {t('discover.breakdown')}</h4>
           <dl className="space-y-1 text-sm text-ink">

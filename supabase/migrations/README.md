@@ -53,3 +53,13 @@ Apply [20261219071000_friendships.sql](20261219071000_friendships.sql) once afte
 the Step 07 discovery migration. It creates participant-only relationships with
 a unique unordered pair and authenticated RPCs for listing and transitioning
 them. Existing profiles, discovery and private Storage policies are reused.
+
+## Step 08 meetups
+
+Apply [20261219080000_meetups.sql](20261219080000_meetups.sql) once after
+the Step 07.1 friendship migration. It creates protected meetup, participant
+and recipient-specific notification tables. All meetup membership and organizer
+operations use authenticated RPCs. The meetup row lock serializes capacity
+changes, joins, leaves and cancellations. Public listing omits links and
+locations; the detail RPC requires current registration. See the
+[README](../../README.md#step-08-meetups) for setup, security and local test instructions.

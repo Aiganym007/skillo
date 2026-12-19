@@ -26,7 +26,7 @@ export function NotificationBell() {
   const [readIds, setReadIds] = useState<string[]>([]);
   const ref = useRef<HTMLDivElement>(null);
   const { t, l, language } = useLanguage();
-  const { friendships } = useApp();
+  const { friendships, meetupState } = useApp();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -44,9 +44,15 @@ export function NotificationBell() {
       text: t('friends.incomingNotice').replace('{name}', row.peer.name),
       time: new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(new Date(row.createdAt)),
     })) : [];
+  const meetupNotices = meetupState.notices.map(notice => ({
+    id: notice.id, type: 'meetup' as const, read: !!notice.read_at,
+    text: t(notice.kind === 'cancelled' ? 'meetups.noticeCancelled' : 'meetups.noticeUpdated').replace('{title}', notice.meetup_title),
+    time: new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(notice.created_at)),
+  }));
   const notifications = [
+    ...meetupNotices,
     ...incoming,
-    ...mockNotifications.filter(n => n.type !== 'friend-request').map(n => ({
+    ...mockNotifications.filter(n => n.type !== 'friend-request' && n.type !== 'meetup').map(n => ({
       ...n, text: l(n.text), time: l(n.time), read: n.read || readIds.includes(n.id),
     })),
   ];
@@ -72,6 +78,7 @@ export function NotificationBell() {
             <p className="text-sm font-bold text-ink">{l("Notifications")}</p>
           </div>
           <div className="max-h-80 overflow-y-auto">
+            {meetupState.noticesFailed && <p role="alert" className="p-3 text-xs text-error">{t('meetups.noticeFailed')}</p>}
             {notifications.map((n) => {
               const Icon = typeIcon[n.type];
               return (
@@ -79,6 +86,14 @@ export function NotificationBell() {
                   key={n.id}
                   onClick={() => {
                     setReadIds(prev => [...prev, n.id]);
+                    if (n.type === 'meetup') {
+                      const notice = meetupState.notices.find(item => item.id === n.id);
+                      if (notice) {
+                        void meetupState.readNotice(notice.id);
+                        setOpen(false);
+                        navigate(`/meetups?meetup=${notice.meetup_id}`);
+                      }
+                    }
                     if (n.type === 'friend-request') {
                       setOpen(false);
                       navigate('/friends');

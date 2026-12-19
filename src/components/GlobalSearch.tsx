@@ -1,3 +1,4 @@
+import { matchesMeetupQuery, formatMeetupDate, meetupStatus } from '@/services/meetupLogic';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, User, Wrench, CalendarDays } from 'lucide-react';
@@ -28,8 +29,8 @@ const categoryIcons: Record<Category, typeof User> = {
 };
 
 export function GlobalSearch() {
-  const { t, l } = useLanguage();
-  const { meetups } = useApp();
+  const { t, l, language } = useLanguage();
+  const { meetupState } = useApp();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -63,13 +64,13 @@ export function GlobalSearch() {
       .slice(0, 3)
       .map((sk) => ({ type: 'skills', label: l(sk), sublabel: l('Tap to see matching students'), to: '/discover' }));
 
-    const meetupResults: Result[] = meetups
-      .filter((m) => [m.title, l(m.title), m.category, l(m.category), m.description, l(m.description)].some((x) => x.toLowerCase().includes(q)))
+    const meetupResults: Result[] = meetupState.status === 'ready' ? meetupState.items
+      .filter(m => meetupStatus(m, meetupState.now) === 'upcoming' && matchesMeetupQuery(m, query))
       .slice(0, 3)
-      .map((m) => ({ type: 'meetups', label: l(m.title), sublabel: `${l(m.date)} · ${l(m.location)}`, to: '/meetups' }));
+      .map(m => ({ type: 'meetups', label: m.title, sublabel: formatMeetupDate(m.startsAt, language), to: `/meetups?meetup=${m.id}` })) : [];
 
     return [...students, ...skills, ...meetupResults];
-  }, [query, meetups, l]);
+  }, [query, meetupState.items, meetupState.status, meetupState.now, l, language]);
 
   const grouped = useMemo(() => {
     const map = new Map<Category, Result[]>();

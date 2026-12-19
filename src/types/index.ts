@@ -148,3 +148,54 @@ export interface Friendship {
   createdAt: string;
   peer: FriendshipPeer;
 }
+
+export type MeetupFormat = 'online' | 'in_person';
+export type MeetupStatus = 'upcoming' | 'in_progress' | 'completed' | 'cancelled';
+export type MeetupPerson = Pick<Student, 'id' | 'name' | 'avatarUrl'>;
+
+export interface MeetupSummary {
+  id: string;
+  title: string;
+  description: string;
+  topic: string;
+  category: MeetupCategory;
+  startsAt: string;
+  duration: number;
+  format: MeetupFormat;
+  capacity: number;
+  cancelledAt: string | null;
+  revision: number;
+  participantVersion: number;
+  organizer: MeetupPerson;
+  participantCount: number;
+  joined: boolean;
+}
+
+export interface MeetupDraft {
+  title: string;
+  description: string;
+  topic: string;
+  category: MeetupCategory;
+  date: string;
+  time: string;
+  duration: number;
+  format: MeetupFormat;
+  meetingLink: string;
+  location: string;
+  capacity: number;
+}
+
+export interface MeetupDetails {
+  meetingLink: string;
+  location: string;
+  participants: MeetupPerson[];
+}
+
+export interface MeetupNotice {
+  id: string;
+  meetup_id: string;
+  kind: 'updated' | 'cancelled';
+  meetup_title: string;
+  created_at: string;
+  read_at: string | null;
+}

@@ -10,6 +10,7 @@ import { Button } from '@/components/Button';
 
 export function ProgressPage() {
   const { goals, addGoal } = useApp();
+  const completedActivities = mockCompletedActivities.filter(activity => activity.type !== 'meetup');
   const { t, l } = useLanguage();
   const [showAdd, setShowAdd] = useState(false);
   const [skill, setSkill] = useState('');
@@ -88,11 +89,11 @@ export function ProgressPage() {
 
       <section>
         <h2 className="mb-3 font-bold text-ink">{t('progress.completed')}</h2>
-        {mockCompletedActivities.length === 0 ? (
+        {completedActivities.length === 0 ? (
           <EmptyState icon={<CheckCircle2 className="h-7 w-7" />} title={t('progress.noActivities')} />
         ) : (
           <div className="card divide-y divide-gray-100 p-2">
-            {mockCompletedActivities.map((a) => (
+            {completedActivities.map((a) => (
               <div key={a.id} className="flex items-center gap-4 px-3 py-3.5">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-success-light text-success">
                   <CheckCircle2 className="h-5 w-5" />
