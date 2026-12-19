@@ -1,15 +1,101 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  color-scheme: light;
+
+  --sk-shadow-soft:
+    0 1px 3px rgba(31, 41, 55, 0.06),
+    0 4px 16px rgba(31, 41, 55, 0.06);
+
+  --sk-shadow-card:
+    0 1px 2px rgba(31, 41, 55, 0.04),
+    0 8px 24px rgba(114, 84, 213, 0.08);
+
+  --sk-shadow-lift:
+    0 4px 8px rgba(31, 41, 55, 0.06),
+    0 12px 32px rgba(114, 84, 213, 0.14);
+}
+
+html.dark {
+  color-scheme: dark;
+
+  /* Main surfaces */
+  --sk-surface: 21 19 29;
+  --sk-panel: 33 30 45;
+
+  /* Text */
+  --sk-ink: 243 241 248;
+  --sk-muted: 181 176 195;
+  --sk-subtle: 156 151 173;
+
+  /* Borders and neutral backgrounds */
+  --sk-gray-50: 38 35 51;
+  --sk-gray-100: 44 40 59;
+  --sk-gray-200: 59 54 75;
+  --sk-gray-300: 76 70 96;
+
+  /* Brand colors */
+  --sk-purple-bg: 47 37 72;
+  --sk-purple-hover: 57 43 87;
+  --sk-purple-border: 83 65 130;
+  --sk-purple-text: 190 168 255;
+
+  /* Success */
+  --sk-green-bg: 25 55 45;
+  --sk-green-text: 110 231 183;
+
+  /* Warning */
+  --sk-amber-bg: 61 44 25;
+  --sk-amber-text: 253 211 77;
+
+  /* Error */
+  --sk-red-bg: 62 29 39;
+  --sk-red-text: 252 165 165;
+
+  /* Interests */
+  --sk-rose-bg: 63 30 49;
+  --sk-rose-text: 253 164 175;
+
+  /* Messages and information */
+  --sk-blue-bg: 27 44 68;
+  --sk-blue-text: 125 211 252;
+
+  /* Shadows */
+  --sk-shadow-soft:
+    0 2px 8px rgba(0, 0, 0, 0.18);
+
+  --sk-shadow-card:
+    0 4px 18px rgba(0, 0, 0, 0.18);
+
+  --sk-shadow-lift:
+    0 8px 30px rgba(0, 0, 0, 0.3);
+}
 
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+
+  html,
+  body {
+    font-family: 'Inter', sans-serif;
+  }
+
   body {
     @apply bg-surface font-sans text-ink;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font-family: inherit;
   }
 }
 
@@ -17,22 +103,16 @@
   .card {
     @apply rounded-2xl border border-gray-200/70 bg-white shadow-card;
   }
+
   .input {
     @apply w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200 transition;
   }
+
   .label {
     @apply mb-1.5 block text-sm font-semibold text-ink;
   }
+
   .chip {
     @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold;
-  }
-}
-@layer base {
-  html, body {
-    font-family: 'Inter', sans-serif;
-  }
-
-  button, input, textarea, select {
-    font-family: inherit;
   }
 }
