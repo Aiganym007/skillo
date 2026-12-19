@@ -8,6 +8,7 @@ import type { TranslationKey } from '@/i18n/translations';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { PageHeader } from '@/components/PageHeader';
+import { ReviewsPanel } from '@/components/ReviewsPanel';
 
 export function ProfilePage() {
   const { user, profileFailed } = useApp();
@@ -133,6 +134,7 @@ export function ProfilePage() {
               </div>
             </div>
           </div>
+          <ReviewsPanel userId={user.id} />
         </div>
       )}
     </div>
