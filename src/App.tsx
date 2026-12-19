@@ -1,6 +1,6 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AppProvider } from '@/context/AppContext';
-import { LanguageProvider } from '@/context/LanguageContext';
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { AppProvider, useApp } from '@/context/AppContext';
+import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import { indexStudents } from '@/services/matching';
 import { mockStudents } from '@/data/students';
 
@@ -20,37 +20,51 @@ import { ProgressPage } from '@/pages/ProgressPage';
 import { AchievementsPage } from '@/pages/AchievementsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { SettingsPage } from '@/pages/SettingsPage';
-import { AdminPage } from '@/pages/AdminPage';
+
+function RequireAuth() {
+  const { isAuthenticated, profileLoading, profileFailed } = useApp();
+  const { t } = useLanguage();
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (profileLoading) return <p role="status" className="p-8 text-center">{t('common.loading')}</p>;
+  return (
+    <>
+      {profileFailed && <p role="alert" className="bg-error-light p-3 text-center text-error">{t('auth.profileFailed')}</p>}
+      <Outlet />
+    </>
+  );
+}
 
 export default function App() {
   return (
     <LanguageProvider>
-      <AppProvider>
-        <BrowserRouter>
+      <BrowserRouter>
+        <AppProvider>
           <Routes>
             <Route element={<LandingLayout />}>
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
             </Route>
-            <Route path="/setup" element={<ProfileSetupPage />} />
-            <Route element={<AppLayout />}>
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/discover" element={<DiscoverPage />} />
-              <Route path="/meetups" element={<MeetupsPage />} />
-              <Route path="/friends" element={<FriendsPage />} />
-              <Route path="/messages" element={<MessagesPage />} />
-              <Route path="/ai" element={<AiPage />} />
-              <Route path="/progress" element={<ProgressPage />} />
-              <Route path="/achievements" element={<AchievementsPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/admin" element={<AdminPage />} />
+            <Route element={<RequireAuth />}>
+              <Route path="/setup" element={<ProfileSetupPage />} />
+              <Route element={<AppLayout />}>
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/discover" element={<DiscoverPage />} />
+                <Route path="/meetups" element={<MeetupsPage />} />
+                <Route path="/friends" element={<FriendsPage />} />
+                <Route path="/messages" element={<MessagesPage />} />
+                <Route path="/ai" element={<AiPage />} />
+                <Route path="/progress" element={<ProgressPage />} />
+                <Route path="/achievements" element={<AchievementsPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/admin" element={<Navigate to="/dashboard" replace />} />
+              </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </BrowserRouter>
-      </AppProvider>
+        </AppProvider>
+      </BrowserRouter>
     </LanguageProvider>
   );
 }

@@ -1,3 +1,4 @@
+import { Avatar } from '@/components/Avatar';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Camera, Info, Plus } from 'lucide-react';
@@ -136,11 +137,9 @@ export function ProfileSetupPage() {
             <h2 className="mb-4 font-bold text-ink">{l("Basics")}</h2>
             <div className="flex items-center gap-5">
               <div className="relative">
-                <img
-                  src={user.avatarUrl}
-                  alt={l("Profile")}
-                  className="h-20 w-20 rounded-2xl object-cover"
-                />
+                {user.avatarUrl ? (
+                  <img src={user.avatarUrl} alt={user.name} className="h-20 w-20 rounded-2xl object-cover" />
+                ) : <Avatar student={user} size="xl" />}
                 <label
                   htmlFor="setup-photo"
                   className="absolute -bottom-1 -right-1 grid h-8 w-8 cursor-pointer place-items-center rounded-xl bg-primary-600 text-white shadow-soft transition hover:bg-primary-700"
@@ -181,6 +180,7 @@ export function ProfileSetupPage() {
               <div>
                 <label className="label" htmlFor="su-year">{t('setup.year')}</label>
                 <select id="su-year" className="input" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+                  <option value={0}>—</option>
                   {[1, 2, 3, 4, 5, 6].map((y) => (
                     <option key={y} value={y}>{l("Year")} {y}</option>
                   ))}
@@ -230,6 +230,7 @@ export function ProfileSetupPage() {
                   value={format}
                   onChange={(e) => setFormat(e.target.value as Student['format'])}
                 >
+                  <option value="">—</option>
                   {formats.map((f) => (
                     <option key={f} value={f}>{l(f)}</option>
                   ))}
@@ -271,7 +272,7 @@ export function ProfileSetupPage() {
           <div className="flex items-start gap-2 rounded-xl bg-primary-50 p-3.5">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-600" />
             <p className="text-xs leading-relaxed text-primary-800">
-              {l("This preview saves changes in memory only. Profile data will be stored securely in Supabase once the backend is connected.")}
+              {t('auth.preview')}
             </p>
           </div>
         </form>

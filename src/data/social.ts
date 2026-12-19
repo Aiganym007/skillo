@@ -37,7 +37,7 @@ export const mockConversations: Conversation[] = [
     id: 'c1',
     participantIds: ['me', 's2'],
     messages: [
-      { id: 'cm1', conversationId: 'c1', senderId: 's2', text: 'Hey Alia! Are you joining the IELTS speaking circle on Thursday?', time: '10:24 AM' },
+      { id: 'cm1', conversationId: 'c1', senderId: 's2', text: 'Hey! Are you joining the IELTS speaking circle on Thursday?', time: '10:24 AM' },
       { id: 'cm2', conversationId: 'c1', senderId: 'me', text: 'Hi Madina! Yes, I signed up yesterday. Are you hosting again?', time: '10:30 AM' },
       { id: 'cm3', conversationId: 'c1', senderId: 's2', text: 'I am! By the way, do you have 30 minutes this week to help me with pandas? I keep breaking my dataframe.', time: '10:32 AM' },
       { id: 'cm4', conversationId: 'c1', senderId: 'me', text: 'Haha of course. Wednesday evening works — and you can check my essay in return.', time: '10:35 AM' },

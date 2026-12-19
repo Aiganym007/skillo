@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   Compass, CalendarDays, HeartHandshake, MessageCircle, Sparkles, TrendingUp,
-  LayoutDashboard, Award, User, Settings, ShieldCheck, X, type LucideIcon,
+  LayoutDashboard, Award, User, Settings, X, type LucideIcon,
 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { GlobalSearch } from '@/components/GlobalSearch';
@@ -37,7 +37,6 @@ const growthNav: NavItem[] = [
 const accountNav: NavItem[] = [
   { to: '/profile', labelKey: 'nav.profile', icon: User },
   { to: '/settings', labelKey: 'nav.settings', icon: Settings },
-  { to: '/admin', labelKey: 'nav.admin', icon: ShieldCheck },
 ];
 
 function Section({ items, title }: { items: NavItem[]; title?: TranslationKey }) {
@@ -71,7 +70,6 @@ function Section({ items, title }: { items: NavItem[]; title?: TranslationKey })
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { user } = useApp();
-  const { l } = useLanguage();
 
   return (
     <div className="flex h-full flex-col" onClick={onNavigate}>
@@ -91,7 +89,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <Avatar student={user} size="md" />
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold text-ink">{user.name}</span>
-            <span className="block truncate text-xs text-ink-muted">{l(user.university)}</span>
+            <span className="block truncate text-xs text-ink-muted">{user.university}</span>
           </span>
         </NavLink>
       </div>

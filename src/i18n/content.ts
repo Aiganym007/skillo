@@ -762,9 +762,9 @@ const content: Record<string, readonly [string, string]> = {
     "Ты играешь на гитаре и хочешь учить Python? Отличный обмен!",
     "Гитарада ойнайсың және Python үйренгің келе ме? Керемет алмасу!"
   ],
-  "Hey Alia! Are you joining the IELTS speaking circle on Thursday?": [
-    "Привет, Alia! Ты придёшь на разговорный клуб IELTS в четверг?",
-    "Сәлем, Alia! Бейсенбіде IELTS сөйлесу клубына келесің бе?"
+  "Hey! Are you joining the IELTS speaking circle on Thursday?": [
+    "Привет! Ты придёшь на разговорный клуб IELTS в четверг?",
+    "Сәлем! Бейсенбіде IELTS сөйлесу клубына келесің бе?"
   ],
   "Hi Madina! Yes, I signed up yesterday. Are you hosting again?": [
     "Привет, Madina! Да, записалась вчера. Ты снова организуешь?",

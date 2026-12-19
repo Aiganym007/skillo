@@ -23,9 +23,9 @@ const categoryIcon: Record<MeetupCategory, typeof BookOpen> = {
 };
 
 function MeetupCard({ meetup, onOpen }: { meetup: Meetup; onOpen: (m: Meetup) => void }) {
-  const { joinedMeetupIds, toggleMeetup } = useApp();
+  const { user, joinedMeetupIds, toggleMeetup } = useApp();
   const { t, l } = useLanguage();
-  const host = getStudent(meetup.hostId);
+  const host = meetup.hostId === user.id ? user : getStudent(meetup.hostId);
   const Icon = categoryIcon[meetup.category];
   const joined = joinedMeetupIds.includes(meetup.id);
   const full = meetup.attendees.length >= meetup.capacity;
@@ -60,7 +60,7 @@ function MeetupCard({ meetup, onOpen }: { meetup: Meetup; onOpen: (m: Meetup) =>
       <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-4">
         <div className="flex -space-x-2">
           {meetup.attendees.slice(0, 4).map((id) => {
-            const s = getStudent(id);
+            const s = id === 'me' ? user : getStudent(id);
             return s ? <Avatar key={id} student={s} size="sm" /> : null;
           })}
           {meetup.attendees.length > 4 && (
@@ -83,9 +83,9 @@ function MeetupCard({ meetup, onOpen }: { meetup: Meetup; onOpen: (m: Meetup) =>
 }
 
 function MeetupDetailsModal({ meetup, onClose }: { meetup: Meetup; onClose: () => void }) {
-  const { joinedMeetupIds, toggleMeetup } = useApp();
+  const { user, joinedMeetupIds, toggleMeetup } = useApp();
   const { t, l } = useLanguage();
-  const host = getStudent(meetup.hostId);
+  const host = meetup.hostId === user.id ? user : getStudent(meetup.hostId);
   const joined = joinedMeetupIds.includes(meetup.id);
 
   return (
@@ -109,7 +109,7 @@ function MeetupDetailsModal({ meetup, onClose }: { meetup: Meetup; onClose: () =
           <p className="label">{l("Attendees")}</p>
           <div className="flex flex-wrap gap-2">
             {meetup.attendees.map((id) => {
-              const s = getStudent(id);
+              const s = id === 'me' ? user : getStudent(id);
               if (!s) return null;
               return (
                 <span key={id} className="chip bg-primary-50 text-primary-700">

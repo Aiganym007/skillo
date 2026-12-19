@@ -23,3 +23,18 @@ dist-ssr
 .env
 .env.*
 !.env.example
+# Local credentials, database exports and Supabase CLI state
+.envrc
+.npmrc
+.pgpass
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.backup
+*.sql.gz
+/supabase/.temp/
+/supabase/.branches/
+/supabase/backups/
+/schema-export.sql
