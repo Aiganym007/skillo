@@ -1,4 +1,6 @@
-import { educationLabel, universities, majors } from '@/data/education';
+import { educationDescription } from '@/services/educationDisplay';
+import { FriendshipFeedback } from '@/components/FriendshipActions';
+import { educationLabel, universities } from '@/data/education';
 import { useState, useEffect } from 'react';
 import { User, Check, Pencil, MapPin, GraduationCap, Heart, Wrench, Lightbulb, CalendarDays } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
@@ -10,7 +12,7 @@ import { Button } from '@/components/Button';
 import { PageHeader } from '@/components/PageHeader';
 
 export function ProfilePage() {
-  const { user, profileFailed } = useApp();
+  const { user, profileFailed, friendships } = useApp();
   const { t, l, language } = useLanguage();
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -56,12 +58,10 @@ export function ProfilePage() {
                 <h2 className="text-xl font-extrabold text-ink">{user.name}</h2>
                 <p className="break-all text-xs text-ink-muted">ID: {user.id}</p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-muted">
-                  {(user.degreeLevel || user.degree || user.year > 0) && (
+                  {(user.degreeLevel || user.degree || user.major || user.year > 0) && (
                     <span className="flex min-w-0 items-center gap-1.5 [overflow-wrap:anywhere]">
                       <GraduationCap className="h-4 w-4 text-primary-500" />
-                      {[user.degreeLevel ? t(`education.${user.degreeLevel}`) : user.degree,
-                        educationLabel(majors, user.major, language),
-                        user.year > 0 && `${l('Year')} ${user.year}`].filter(Boolean).join(' · ')}
+                      {educationDescription(user, language)}
                     </span>
                   )}
                   {user.university && (
@@ -72,11 +72,12 @@ export function ProfilePage() {
                   )}
                 </p>
                 <p className="mt-2 text-xs font-semibold text-primary-600">
-                  {user.connections} {t('profile.connections')}
+                  {friendships.status === 'ready' ? user.connections : '—'} {t('profile.connections')}
                 </p>
               </div>
             </div>
             <div className="mt-5 border-t border-gray-100 pt-5">
+              <FriendshipFeedback />
               <p className="label">{t('profile.about')}</p>
               <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-muted">{user.bio || t('profile.empty')}</p>
             </div>

@@ -1,3 +1,4 @@
+import { useFriendships } from '@/hooks/useFriendships';
 import { loadProfile, avatarSource, saveProfile } from '@/lib/profile';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { AccountProfile, ProfileFields, UserStats, SkillGoal, Meetup } from '@/types';
@@ -13,11 +14,9 @@ interface AppContextValue {
   stats: UserStats;
   goals: SkillGoal[];
   meetups: Meetup[];
-  connectedIds: string[];
+  friendships: ReturnType<typeof useFriendships>;
   joinedMeetupIds: string[];
   isAuthenticated: boolean;
-  connect: (id: string) => void;
-  disconnect: (id: string) => void;
   toggleMeetup: (id: string) => void;
   createMeetup: (meetup: Omit<Meetup, 'id' | 'attendees' | 'hostId'>) => void;
   updateProfile: (fields: ProfileFields, photo?: File | null) => Promise<void>;
@@ -100,22 +99,16 @@ function AccountProvider({ account, children }: { account: User | null; children
   }, [id, user.avatarPath]);
 
   // Social features remain in-memory previews.
-  const [stats] = useState<UserStats>(mockUserStats);
+  const friendships = useFriendships(id);
+  const connectionCount = friendships.accepted.length;
+  const stats = useMemo<UserStats>(() => ({ ...mockUserStats, friends: connectionCount }), [connectionCount]);
+  const accountProfile = useMemo(() => ({ ...user, connections: connectionCount }), [user, connectionCount]);
   const [goals, setGoals] = useState<SkillGoal[]>(mockGoals);
   const [meetups, setMeetups] = useState<Meetup[]>(mockMeetups);
-  const [connectedIds, setConnectedIds] = useState<string[]>(['s1', 's2', 's4', 's7']);
   const [joinedMeetupIds, setJoinedMeetupIds] = useState<string[]>(
     mockMeetups.filter((m) => m.attendees.includes('me')).map((m) => m.id)
   );
 
-
-  const connect = useCallback((id: string) => {
-    setConnectedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-  }, []);
-
-  const disconnect = useCallback((id: string) => {
-    setConnectedIds((prev) => prev.filter((x) => x !== id));
-  }, []);
 
   const toggleMeetup = useCallback((id: string) => {
     setJoinedMeetupIds((prev) =>
@@ -145,11 +138,11 @@ function AccountProvider({ account, children }: { account: User | null; children
 
   const value = useMemo(
     () => ({
-      user, stats, goals, meetups, connectedIds, joinedMeetupIds, isAuthenticated,
-      connect, disconnect, toggleMeetup, createMeetup, updateProfile, addGoal, photoWarning, profileLoading, profileFailed,
+      user: accountProfile, stats, goals, meetups, friendships, joinedMeetupIds, isAuthenticated,
+      toggleMeetup, createMeetup, updateProfile, addGoal, photoWarning, profileLoading, profileFailed,
     }),
-    [user, stats, goals, meetups, connectedIds, joinedMeetupIds, isAuthenticated,
-      connect, disconnect, toggleMeetup, createMeetup, updateProfile, addGoal, photoWarning, profileLoading, profileFailed]
+    [accountProfile, stats, goals, meetups, friendships, joinedMeetupIds, isAuthenticated,
+      toggleMeetup, createMeetup, updateProfile, addGoal, photoWarning, profileLoading, profileFailed]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

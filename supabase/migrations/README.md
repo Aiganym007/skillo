@@ -40,3 +40,16 @@ Include any additional application objects outside public separately. Exclude us
 ## Step 06 education update
 
 Apply [20261219061000_profile_education.sql](20261219061000_profile_education.sql) once after the original profile migration. It preserves legacy degree text, adds a separate level and major, and exposes the authenticated version 2 RPC. Do not rerun the original profile migration on an existing installation.
+
+## Step 07 discovery
+
+After both Step 06 migrations, run [20261219070000_discover_profiles.sql](20261219070000_discover_profiles.sql) once in the existing project's SQL Editor. It keeps direct profile and tag access owner-bound, creates authenticated-only discovery and avatar-check functions, and replaces the previous avatar boundary with separate read and write restrictions. The migration checks that the avatars bucket is private. It preserves the existing profile tables, data, save functions and revision checks.
+
+The discovery RPC intentionally runs as the trusted SQL Editor migration owner with a fixed empty search path, checks authentication explicitly, and returns only the declared discovery columns. See the [Step 07 documentation](../../README.md#step-07-discover-and-matching) for tests and live verification.
+
+## Step 07.1 friendships
+
+Apply [20261219071000_friendships.sql](20261219071000_friendships.sql) once after
+the Step 07 discovery migration. It creates participant-only relationships with
+a unique unordered pair and authenticated RPCs for listing and transitioning
+them. Existing profiles, discovery and private Storage policies are reused.

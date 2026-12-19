@@ -1,3 +1,4 @@
+import { FriendshipFeedback } from '@/components/FriendshipActions';
 import { Link } from 'react-router-dom';
 import {
   LayoutDashboard, Users, GraduationCap, Lightbulb, Clock3, CalendarDays,
@@ -5,8 +6,6 @@ import {
 } from 'lucide-react';
 import type { ActivityItem } from '@/types';
 import { mockRecentActivity } from '@/data/social';
-import { mockFriends } from '@/data/students';
-import { getStudent } from '@/services/matching';
 import { useApp } from '@/context/AppContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { PageHeader } from '@/components/PageHeader';
@@ -22,7 +21,7 @@ const activityIcon: Record<ActivityItem['type'], typeof Users> = {
 };
 
 export function DashboardPage() {
-  const { user, stats, joinedMeetupIds, meetups } = useApp();
+  const { user, stats, joinedMeetupIds, meetups, friendships } = useApp();
   const { t, l } = useLanguage();
 
   const upcoming = meetups
@@ -37,10 +36,10 @@ export function DashboardPage() {
       attendees: m.attendees.length,
     }));
 
-  const friendStudents = mockFriends.map(getStudent).filter(Boolean);
+  const friendStudents = friendships.accepted.slice(0, 8).map(row => row.peer);
 
   const statCards = [
-    { icon: Users, label: t('dashboard.friends'), value: stats.friends },
+    { icon: Users, label: t('dashboard.friends'), value: friendships.status === 'ready' ? stats.friends : '—' },
     { icon: GraduationCap, label: t('dashboard.skillsTaught'), value: stats.skillsTaught },
     { icon: Lightbulb, label: t('dashboard.skillsLearned'), value: stats.skillsLearned },
     { icon: Clock3, label: t('dashboard.hoursShared'), value: stats.hoursShared },
@@ -146,11 +145,13 @@ export function DashboardPage() {
               </Link>
             </div>
             <div className="card p-4">
+              <FriendshipFeedback />
+              {friendships.status === 'ready' && friendStudents.length === 0 && <p className="text-sm text-ink-muted">{t('friends.empty')}</p>}
               <div className="flex flex-wrap gap-3">
-                {friendStudents.map((s) => (
-                  <div key={s!.id} className="flex items-center gap-2 rounded-xl border border-gray-100 py-1.5 pl-1.5 pr-3">
-                    <Avatar student={s!} size="sm" />
-                    <span className="text-xs font-semibold text-ink">{s!.name.split(' ')[0]}</span>
+                {friendships.status === 'ready' && friendStudents.map((s) => (
+                  <div key={s.id} className="flex items-center gap-2 rounded-xl border border-gray-100 py-1.5 pl-1.5 pr-3">
+                    <Avatar student={s} size="sm" />
+                    <span className="text-xs font-semibold text-ink">{s.name.split(' ')[0]}</span>
                   </div>
                 ))}
               </div>
@@ -163,7 +164,7 @@ export function DashboardPage() {
           <h2 className="mb-3 font-bold text-ink">{t('dashboard.activity')}</h2>
           <div className="card p-5">
             <ol className="relative space-y-5 border-l border-gray-100 pl-5">
-              {mockRecentActivity.map((a) => {
+              {mockRecentActivity.filter(activity => activity.type !== 'friend').map((a) => {
                 const Icon = activityIcon[a.type];
                 return (
                   <li key={a.id} className="relative">
