@@ -1,24 +1,22 @@
+import { useMeetups } from '@/hooks/useMeetups';
+import { meetupCounts } from '@/services/meetupLogic';
 import { useFriendships } from '@/hooks/useFriendships';
 import { loadProfile, avatarSource, saveProfile } from '@/lib/profile';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { AccountProfile, ProfileFields, UserStats, SkillGoal, Meetup } from '@/types';
+import type { AccountProfile, ProfileFields, UserStats, SkillGoal } from '@/types';
 import { supabase } from '@/lib/supabase';
 import type { User } from '@supabase/supabase-js';
 import { useLanguage } from './LanguageContext';
 import { mockUserStats, mockGoals } from '@/data/social';
-import { mockMeetups } from '@/data/meetups';
 
 interface AppContextValue {
   user: AccountProfile;
   photoWarning: boolean;
   stats: UserStats;
   goals: SkillGoal[];
-  meetups: Meetup[];
+  meetupState: ReturnType<typeof useMeetups>;
   friendships: ReturnType<typeof useFriendships>;
-  joinedMeetupIds: string[];
   isAuthenticated: boolean;
-  toggleMeetup: (id: string) => void;
-  createMeetup: (meetup: Omit<Meetup, 'id' | 'attendees' | 'hostId'>) => void;
   updateProfile: (fields: ProfileFields, photo?: File | null) => Promise<void>;
   addGoal: (goal: Omit<SkillGoal, 'id'>) => void;
   profileLoading: boolean;
@@ -101,27 +99,11 @@ function AccountProvider({ account, children }: { account: User | null; children
   // Social features remain in-memory previews.
   const friendships = useFriendships(id);
   const connectionCount = friendships.accepted.length;
-  const stats = useMemo<UserStats>(() => ({ ...mockUserStats, friends: connectionCount }), [connectionCount]);
+  const meetupState = useMeetups(id);
+  const meetupCount = meetupCounts(meetupState.items, id).total;
+  const stats = useMemo<UserStats>(() => ({ ...mockUserStats, friends: connectionCount, meetups: meetupCount }), [connectionCount, meetupCount]);
   const accountProfile = useMemo(() => ({ ...user, connections: connectionCount }), [user, connectionCount]);
   const [goals, setGoals] = useState<SkillGoal[]>(mockGoals);
-  const [meetups, setMeetups] = useState<Meetup[]>(mockMeetups);
-  const [joinedMeetupIds, setJoinedMeetupIds] = useState<string[]>(
-    mockMeetups.filter((m) => m.attendees.includes('me')).map((m) => m.id)
-  );
-
-
-  const toggleMeetup = useCallback((id: string) => {
-    setJoinedMeetupIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  }, []);
-
-  const createMeetup = useCallback((meetup: Omit<Meetup, 'id' | 'attendees' | 'hostId'>) => {
-    const id = `m${Date.now()}`;
-    setMeetups((prev) => [{ ...meetup, id, hostId: user.id, attendees: ['me'] }, ...prev]);
-    setJoinedMeetupIds((prev) => [...prev, id]);
-  }, [user.id]);
-
   const updateProfile = useCallback(async (fields: ProfileFields, photo?: File | null) => {
     if (profileFailed || profileLoading || !id) throw new Error('profile.saveFailed');
     const { avatarPath, revision, cleanupFailed } = await saveProfile(user, fields, photo);
@@ -138,11 +120,11 @@ function AccountProvider({ account, children }: { account: User | null; children
 
   const value = useMemo(
     () => ({
-      user: accountProfile, stats, goals, meetups, friendships, joinedMeetupIds, isAuthenticated,
-      toggleMeetup, createMeetup, updateProfile, addGoal, photoWarning, profileLoading, profileFailed,
+      user: accountProfile, stats, goals, meetupState, friendships, isAuthenticated,
+      updateProfile, addGoal, photoWarning, profileLoading, profileFailed,
     }),
-    [accountProfile, stats, goals, meetups, friendships, joinedMeetupIds, isAuthenticated,
-      toggleMeetup, createMeetup, updateProfile, addGoal, photoWarning, profileLoading, profileFailed]
+    [accountProfile, stats, goals, meetupState, friendships, isAuthenticated,
+      updateProfile, addGoal, photoWarning, profileLoading, profileFailed]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

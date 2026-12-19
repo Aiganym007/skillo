@@ -203,3 +203,94 @@ after Step 07. The browser harness also exercises request actions, shared page
 state, profile count persistence and friendship load errors. Run the Step 07
 test commands above. The hosted Supabase RPC and Storage API still require
 live acceptance with two separate accounts.
+
+## Step 08 Meetups
+
+After Step 07.1, apply [20261219080000_meetups.sql](supabase/migrations/20261219080000_meetups.sql)
+once in the existing Supabase project's SQL Editor. It creates meetup,
+participant and notification tables without modifying previous migrations.
+If these names already exist, inspect the database before applying the migration.
+
+Students with completed profiles can create and join meetups. Start time is
+stored as `timestamptz` and submitted as UTC from local date/time inputs. The
+display and availability-day filter use the browser's local timezone. An event
+is upcoming until its start, in progress until its end, and completed thereafter.
+A cancellation overrides the time-derived status.
+
+Capacity includes the organizer (2–200 participants), duration is 15–480
+minutes, and online meeting links require HTTPS. Organizers can edit or cancel
+before the start. Registered students can leave before the start, preserving
+the historical registration after the event. Cancellation retains the event
+and its registrations. Removing a profile cascades its owned records and
+participation via the foreign keys.
+
+### Access and concurrency
+
+- `save_meetup` validates organizer identity and profile completion, creates
+  the organizer's registration, and saves edits with a revision check.
+- `change_meetup` handles join, leave and cancellation. It locks the meetup row
+  before checking capacity and updating membership. Membership changes also
+  update the locked row, preventing stale snapshots under stricter isolation.
+- `list_meetups` returns public metadata, organizer identity/photo reference,
+  participant totals and the caller's registration flag. It omits private
+  fields entirely. Upcoming and ongoing meetups are discoverable by authenticated
+  users. Past and cancelled records remain accessible to their participants.
+- `meetup_details` requires participation for private location, HTTPS link
+  and roster. Private access details are hidden after cancellation or completion.
+- `meetup_notifications` retains update/cancellation notices for registered
+  participants. The authenticated recipient can read their own notices and
+  mark them read using `read_meetup_notification`.
+
+The base meetup and membership tables have RLS enabled and client grants revoked.
+Authenticated RPCs have explicit authorization and a fixed search path. Avatar
+access follows the Step 07 private Storage model. Organizer and participant
+images are signed in batches and cached briefly. Public titles/descriptions
+should contain no private meeting details.
+
+### Application behavior
+
+The Meetups page includes search by title, topic, description and organizer,
+categories, meeting format, future starts, free spots, the viewer's available days and related
+skills, as well as sorting. The organizer, joined and historical sections use the
+same shared account-scoped data as the dashboard and profile. The dashboard
+previews future registered meetups. Profile statistics count non-cancelled
+registrations and distinguish organizers from other participants. They indicate
+registration history because attendance is not verified. Discovery profile
+modals and the existing search preview link to public meetup details.
+
+Changes are refreshed immediately after actions and every 15 seconds while the
+app is visible or on return to the tab. Affected members receive persistent
+notices for organizer changes and cancellation. Notification display loads up
+to 100 recent records. The meetup list uses UUID cursor pagination and retains
+results in memory at the current scale.
+
+### Verification
+
+Run production, TypeScript, lint and tests:
+
+```sh
+npm run build
+npm run typecheck
+npm run lint
+node --experimental-strip-types --test tests/*.test.mjs
+```
+
+The existing `tests/discover.database.mjs` now includes Step 08 in the full
+migration chain. Run it with the optional PGlite installation as described
+above. `tests/meetup-concurrency.mjs` additionally tests concurrent joins
+using a disposable native PostgreSQL instance (install embedded-postgres in
+a temporary directory, then set `EMBEDDED_POSTGRES_MODULE` to its absolute
+`dist/index.js` path).
+
+Start Vite on localhost port 5197 and run `tests/meetup.browser.mjs` and
+`tests/discover.browser.mjs` with the optional Playwright module and browser
+environment settings documented above. Both harnesses intercept the Supabase
+client and block external network requests.
+
+Live acceptance requires two completed accounts and an incomplete account.
+Create a capacity-two meetup, join with the second account, check that the
+organizer counts toward capacity, and try another join. Verify private details
+before/after joining, edit date/location/format as organizer, confirm the member's
+notification, test leaving, cancellation, historical records, refresh and login.
+Verify the dashboard, profile and all three languages. Hosted Supabase API and
+Storage behavior have not been tested during local development.

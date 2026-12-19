@@ -1,3 +1,5 @@
+import { formatMeetupDate, meetupStatus } from '@/services/meetupLogic';
+import { MeetupFeedback } from '@/components/MeetupFeedback';
 import { FriendshipFeedback } from '@/components/FriendshipActions';
 import { Link } from 'react-router-dom';
 import {
@@ -21,20 +23,13 @@ const activityIcon: Record<ActivityItem['type'], typeof Users> = {
 };
 
 export function DashboardPage() {
-  const { user, stats, joinedMeetupIds, meetups, friendships } = useApp();
-  const { t, l } = useLanguage();
+  const { user, stats, meetupState, friendships } = useApp();
+  const { t, l, language } = useLanguage();
 
-  const upcoming = meetups
-    .filter((m) => joinedMeetupIds.includes(m.id))
-    .slice(0, 3)
-    .map((m) => ({
-      id: m.id,
-      title: m.title,
-      date: m.date,
-      time: m.time,
-      location: m.location,
-      attendees: m.attendees.length,
-    }));
+  const upcoming = meetupState.items
+    .filter(m => m.joined && meetupStatus(m, meetupState.now) === 'upcoming')
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
+    .slice(0, 3);
 
   const friendStudents = friendships.accepted.slice(0, 8).map(row => row.peer);
 
@@ -109,32 +104,29 @@ export function DashboardPage() {
               {t('common.viewAll')} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
-          {upcoming.length === 0 ? (
+          <MeetupFeedback />
+          {meetupState.status === 'ready' && (upcoming.length === 0 ? (
             <EmptyState
               icon={<CalendarDays className="h-7 w-7" />}
               title={t('dashboard.noUpcoming')}
             />
           ) : (
             <div className="space-y-3">
-              {upcoming.map((m) => (
-                <div key={m.id} className="card flex items-center gap-4 p-4">
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-primary-50 text-primary-600">
+              {upcoming.map(m => (
+                <Link key={m.id} to={`/meetups?meetup=${m.id}`} className="card flex items-center gap-4 p-4 transition hover:shadow-lift">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-600">
                     <CalendarDays className="h-5 w-5" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold text-ink">{l(m.title)}</p>
-                    <p className="truncate text-xs text-ink-muted">
-                      {l(m.date)} · {l(m.time)}
-                    </p>
-                    <p className="flex items-center gap-1 text-xs text-ink-subtle">
-                      <MapPin className="h-3 w-3" /> {l(m.location)}
-                    </p>
+                    <p className="truncate text-sm font-bold text-ink">{m.title}</p>
+                    <p className="text-xs text-ink-muted">{formatMeetupDate(m.startsAt, language)}</p>
+                    <p className="flex items-center gap-1 text-xs text-ink-subtle"><MapPin className="h-3 w-3" />{l(m.format === 'online' ? 'Online' : 'In person')}</p>
                   </div>
-                  <span className="chip shrink-0 bg-primary-50 text-primary-700">{l("Attendees")}: {m.attendees}</span>
-                </div>
+                  <span className="chip shrink-0 bg-primary-50 text-primary-700">{m.participantCount}/{m.capacity}</span>
+                </Link>
               ))}
             </div>
-          )}
+          ))}
 
           {/* Friends preview */}
           <div className="mt-6">
@@ -164,7 +156,7 @@ export function DashboardPage() {
           <h2 className="mb-3 font-bold text-ink">{t('dashboard.activity')}</h2>
           <div className="card p-5">
             <ol className="relative space-y-5 border-l border-gray-100 pl-5">
-              {mockRecentActivity.filter(activity => activity.type !== 'friend').map((a) => {
+              {mockRecentActivity.filter(activity => activity.type !== 'friend' && activity.type !== 'meetup').map((a) => {
                 const Icon = activityIcon[a.type];
                 return (
                   <li key={a.id} className="relative">

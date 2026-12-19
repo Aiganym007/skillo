@@ -1,3 +1,5 @@
+import { meetupCounts } from '@/services/meetupLogic';
+import { MeetupFeedback } from '@/components/MeetupFeedback';
 import { educationDescription } from '@/services/educationDisplay';
 import { FriendshipFeedback } from '@/components/FriendshipActions';
 import { educationLabel, universities } from '@/data/education';
@@ -12,8 +14,9 @@ import { Button } from '@/components/Button';
 import { PageHeader } from '@/components/PageHeader';
 
 export function ProfilePage() {
-  const { user, profileFailed, friendships } = useApp();
+  const { user, profileFailed, friendships, meetupState } = useApp();
   const { t, l, language } = useLanguage();
+  const counts = meetupCounts(meetupState.items, user.id);
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -74,10 +77,15 @@ export function ProfilePage() {
                 <p className="mt-2 text-xs font-semibold text-primary-600">
                   {friendships.status === 'ready' ? user.connections : '—'} {t('profile.connections')}
                 </p>
+                <p className="mt-1 text-xs font-semibold text-primary-600">
+                  {t('meetups.profileOrganized')} · {meetupState.status === 'ready' ? counts.organized : '—'}
+                  {' · '}{t('meetups.profileJoined')} · {meetupState.status === 'ready' ? counts.joined : '—'}
+                </p>
               </div>
             </div>
             <div className="mt-5 border-t border-gray-100 pt-5">
               <FriendshipFeedback />
+              <MeetupFeedback />
               <p className="label">{t('profile.about')}</p>
               <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-muted">{user.bio || t('profile.empty')}</p>
             </div>
