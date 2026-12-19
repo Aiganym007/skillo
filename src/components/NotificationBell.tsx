@@ -26,7 +26,7 @@ export function NotificationBell() {
   const [readIds, setReadIds] = useState<string[]>([]);
   const ref = useRef<HTMLDivElement>(null);
   const { t, l, language } = useLanguage();
-  const { friendships, meetupState } = useApp();
+  const { friendships, meetupState, messaging } = useApp();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -38,7 +38,8 @@ export function NotificationBell() {
   }, []);
 
   const incoming = friendships.status === 'ready' ? friendships.relationships
-    .filter(row => row.status === 'pending' && row.direction === 'incoming')
+    .filter(row => row.status === 'pending' && row.direction === 'incoming'
+      && !messaging.chats.some(chat => chat.peer.id === row.peer.id && chat.mode === 'incoming' && chat.hasMessages))
     .map(row => ({
       id: row.id, type: 'friend-request' as const, read: readIds.includes(row.id),
       text: t('friends.incomingNotice').replace('{name}', row.peer.name),
@@ -49,14 +50,20 @@ export function NotificationBell() {
     text: t(notice.kind === 'cancelled' ? 'meetups.noticeCancelled' : 'meetups.noticeUpdated').replace('{title}', notice.meetup_title),
     time: new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(notice.created_at)),
   }));
+  const messageNotices = messaging.chats.filter(chat => chat.unread > 0).map(chat => ({
+    id: chat.id, type: 'message' as const, read: false,
+    text: t('messages.notice').replace('{name}', chat.peer.name).replace('{count}', String(chat.unread)),
+    time: new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(chat.lastAt)),
+  }));
   const notifications = [
+    ...messageNotices,
     ...meetupNotices,
     ...incoming,
-    ...mockNotifications.filter(n => n.type !== 'friend-request' && n.type !== 'meetup').map(n => ({
+    ...mockNotifications.filter(n => n.type !== 'friend-request' && n.type !== 'meetup' && n.type !== 'message').map(n => ({
       ...n, text: l(n.text), time: l(n.time), read: n.read || readIds.includes(n.id),
     })),
   ];
-  const unread = notifications.filter((n) => !n.read).length;
+  const unread = messaging.unread + notifications.filter(n => n.type !== 'message' && !n.read).length;
 
   return (
     <div ref={ref} className="relative">
@@ -68,7 +75,7 @@ export function NotificationBell() {
         <Bell className="h-5 w-5" />
         {unread > 0 && (
           <span className="absolute right-1.5 top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-error px-1 text-[10px] font-bold text-white">
-            {unread}
+            {unread > 99 ? '99+' : unread}
           </span>
         )}
       </button>
@@ -86,6 +93,10 @@ export function NotificationBell() {
                   key={n.id}
                   onClick={() => {
                     setReadIds(prev => [...prev, n.id]);
+                    if (n.type === 'message') {
+                      setOpen(false);
+                      navigate('/messages?chat=' + n.id);
+                    }
                     if (n.type === 'meetup') {
                       const notice = meetupState.notices.find(item => item.id === n.id);
                       if (notice) {

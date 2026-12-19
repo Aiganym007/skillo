@@ -1,3 +1,4 @@
+import { badgeText } from '@/services/chatLogic';
 import { formatMeetupDate, meetupStatus } from '@/services/meetupLogic';
 import { MeetupFeedback } from '@/components/MeetupFeedback';
 import { FriendshipFeedback } from '@/components/FriendshipActions';
@@ -23,7 +24,7 @@ const activityIcon: Record<ActivityItem['type'], typeof Users> = {
 };
 
 export function DashboardPage() {
-  const { user, stats, meetupState, friendships } = useApp();
+  const { user, stats, meetupState, friendships, messaging } = useApp();
   const { t, l, language } = useLanguage();
 
   const upcoming = meetupState.items
@@ -46,6 +47,10 @@ export function DashboardPage() {
         icon={LayoutDashboard}
         title={`${t('dashboard.greeting')}${user.name ? ', ' + user.name.split(' ')[0] : ''}!`}
         subtitle={t('brand.tagline')}
+        action={<Link to="/messages" className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-primary-50">
+          {t('nav.messages')}
+          {messaging.unread > 0 && <span className="rounded-full bg-error px-2 py-0.5 text-xs text-white">{badgeText(messaging.unread)}</span>}
+        </Link>}
       />
 
       {/* Points strip */}

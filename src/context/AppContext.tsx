@@ -1,3 +1,4 @@
+import { useMessaging } from '@/hooks/useMessaging';
 import { useMeetups } from '@/hooks/useMeetups';
 import { meetupCounts } from '@/services/meetupLogic';
 import { useFriendships } from '@/hooks/useFriendships';
@@ -15,6 +16,7 @@ interface AppContextValue {
   stats: UserStats;
   goals: SkillGoal[];
   meetupState: ReturnType<typeof useMeetups>;
+  messaging: ReturnType<typeof useMessaging>;
   friendships: ReturnType<typeof useFriendships>;
   isAuthenticated: boolean;
   updateProfile: (fields: ProfileFields, photo?: File | null) => Promise<void>;
@@ -100,6 +102,7 @@ function AccountProvider({ account, children }: { account: User | null; children
   const friendships = useFriendships(id);
   const connectionCount = friendships.accepted.length;
   const meetupState = useMeetups(id);
+  const messaging = useMessaging(id);
   const meetupCount = meetupCounts(meetupState.items, id).total;
   const stats = useMemo<UserStats>(() => ({ ...mockUserStats, friends: connectionCount, meetups: meetupCount }), [connectionCount, meetupCount]);
   const accountProfile = useMemo(() => ({ ...user, connections: connectionCount }), [user, connectionCount]);
@@ -120,10 +123,10 @@ function AccountProvider({ account, children }: { account: User | null; children
 
   const value = useMemo(
     () => ({
-      user: accountProfile, stats, goals, meetupState, friendships, isAuthenticated,
+      user: accountProfile, stats, goals, meetupState, friendships, messaging, isAuthenticated,
       updateProfile, addGoal, photoWarning, profileLoading, profileFailed,
     }),
-    [accountProfile, stats, goals, meetupState, friendships, isAuthenticated,
+    [accountProfile, stats, goals, meetupState, friendships, messaging, isAuthenticated,
       updateProfile, addGoal, photoWarning, profileLoading, profileFailed]
   );
 

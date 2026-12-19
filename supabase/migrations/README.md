@@ -63,3 +63,20 @@ operations use authenticated RPCs. The meetup row lock serializes capacity
 changes, joins, leaves and cancellations. Public listing omits links and
 locations; the detail RPC requires current registration. See the
 [README](../../README.md#step-08-meetups) for setup, security and local test instructions.
+
+## Step 09 messaging
+
+Apply [20261219090000_messaging.sql](20261219090000_messaging.sql) once after
+Step 08. It creates unique unordered conversations, per-member read and
+change tracking, and persistent messages. Authenticated RPCs enforce
+relationship state, single-introduction limits, idempotent sends, reply
+ownership, edits and deletion. A friendship trigger retains introduction
+blocks after declines/removal and emits change signals for existing chats.
+Only `chat_members` is published to `supabase_realtime`, with owner-only
+SELECT policies. The migration verifies that the Supabase-managed
+`realtime.messages` table exists with RLS already enabled before creating chat
+tables. Hosted Supabase delegates policy creation to the SQL Editor's
+`postgres` role. See the [Supabase troubleshooting guide](https://supabase.com/kb/troubleshooting/realtime-must-be-owner-of-table-messages).
+If the original migration rolled back on a table ownership error, run the
+entire corrected migration. Configure Realtime private-channel authorization as
+described in the [README](../../README.md#step-09-real-time-messaging).

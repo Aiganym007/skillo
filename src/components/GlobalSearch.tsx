@@ -1,13 +1,13 @@
 import { matchesMeetupQuery, formatMeetupDate, meetupStatus } from '@/services/meetupLogic';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, User, Wrench, CalendarDays } from 'lucide-react';
+import { Search, User, Wrench, CalendarDays, MessageCircle } from 'lucide-react';
 import { mockStudents } from '@/data/students';
 import { useApp } from '@/context/AppContext';
 import { useLanguage } from '@/context/LanguageContext';
 import type { TranslationKey } from '@/i18n/translations';
 
-type Category = 'students' | 'skills' | 'meetups';
+type Category = 'students' | 'skills' | 'meetups' | 'messages';
 
 interface Result {
   type: Category;
@@ -20,17 +20,19 @@ const categoryLabels: Record<Category, TranslationKey> = {
   students: 'common.students',
   skills: 'common.skills',
   meetups: 'common.meetups',
+  messages: 'nav.messages',
 };
 
 const categoryIcons: Record<Category, typeof User> = {
   students: User,
   skills: Wrench,
   meetups: CalendarDays,
+  messages: MessageCircle,
 };
 
 export function GlobalSearch() {
   const { t, l, language } = useLanguage();
-  const { meetupState } = useApp();
+  const { meetupState, messaging } = useApp();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -69,8 +71,12 @@ export function GlobalSearch() {
       .slice(0, 3)
       .map(m => ({ type: 'meetups', label: m.title, sublabel: formatMeetupDate(m.startsAt, language), to: `/meetups?meetup=${m.id}` })) : [];
 
-    return [...students, ...skills, ...meetupResults];
-  }, [query, meetupState.items, meetupState.status, meetupState.now, l, language]);
+    const conversations: Result[] = messaging.chats
+      .filter(chat => chat.peer.name.toLowerCase().includes(q))
+      .slice(0, 3)
+      .map(chat => ({ type: 'messages', label: chat.peer.name, sublabel: t('nav.messages'), to: '/messages?chat=' + chat.id }));
+    return [...students, ...skills, ...meetupResults, ...conversations];
+  }, [query, meetupState.items, meetupState.status, meetupState.now, messaging.chats, t, l, language]);
 
   const grouped = useMemo(() => {
     const map = new Map<Category, Result[]>();

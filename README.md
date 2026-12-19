@@ -294,3 +294,140 @@ before/after joining, edit date/location/format as organizer, confirm the member
 notification, test leaving, cancellation, historical records, refresh and login.
 Verify the dashboard, profile and all three languages. Hosted Supabase API and
 Storage behavior have not been tested during local development.
+
+## Step 09 real-time messaging
+
+Apply [20261219090000_messaging.sql](supabase/migrations/20261219090000_messaging.sql)
+once after Step 08 in the existing Supabase project's SQL Editor. The migration
+creates conversations, participant read tracking, messages, a message change
+sequence, authenticated RPCs, a friendship-change trigger and Realtime policies.
+It expects Supabase's built-in `realtime.messages` table, `realtime.topic()`
+function and `supabase_realtime` publication. The managed table must already
+have RLS enabled. The migration checks that setting through the PostgreSQL
+catalog and fails transactionally if RLS is disabled or a required object is
+missing. Previous migrations remain unchanged.
+
+### Supabase Dashboard configuration
+
+1. In the existing project open **SQL Editor → New query**, use the `postgres`
+   role, paste the complete migration and run it once. If the earlier version
+   failed with `must be owner of table messages` and rolled back, retry the
+   complete corrected file. Supabase manages the ownership and RLS setting of
+   `realtime.messages` and delegates policy creation to `postgres`. See the
+   [Supabase troubleshooting guide](https://supabase.com/kb/troubleshooting/realtime-must-be-owner-of-table-messages).
+2. In **Table Editor**, verify `chat_conversations`, `chat_members` and
+   `chat_messages`. RLS must remain enabled.
+3. In the database Publications settings, open `supabase_realtime` and
+   verify `public.chat_members` is enabled. Message bodies are deliberately
+   excluded from the publication.
+4. Open **Realtime Settings** and disable **Allow public access** so clients
+   must use authorized private channels. The migration defines the
+   `skillo-chat:<account UUID>` and `skillo-typing:<conversation UUID>`
+   policies on `realtime.messages`. Existing unrelated channels are outside
+   these topic-specific policies. No service-role key is needed.
+
+Supabase's [Realtime authorization guide](https://supabase.com/docs/guides/realtime/authorization)
+and [Postgres Changes guide](https://supabase.com/docs/guides/realtime/postgres-changes)
+describe these settings. Private broadcast authorization is evaluated at
+channel join/token refresh. The app closes typing subscriptions when
+friendship access changes. Message writes always recheck authorization
+in PostgreSQL.
+
+### Database rules
+
+One unordered profile pair identifies a conversation. Participant rows
+hold monotonic read-through cursors and change versions. Accepted friends can
+send messages. An outgoing pending request permits one introduction for the
+pair, before the first acceptance. Cancelling, declining, deleting a message
+or resending a friend request cannot reset the introduction allowance.
+A decline or friendship removal preserves blocking state even if the chat
+had no messages. Empty closed chats are hidden from the inbox. Accepting
+a new friendship restores ordinary messaging. Existing messages remain
+readable by their participants.
+
+`open_chat` uses relationship locking and a unique pair. `send_chat_message`
+uses the authenticated sender, a conversation lock, a per-sender advisory
+transaction lock and a client-generated message UUID. The send limit is 40
+messages per minute per sender, with a 4,000 Unicode character limit. Retries
+with the same UUID return the same stored message. Edit requires a current
+accepted friendship and the expected message change number. Own messages
+can be deleted at any time as explicit soft-deletion tombstones. The original
+body is removed on deletion, and replies reference a message in the same
+conversation. Edits to the same message are limited to one per two seconds.
+
+Only participants can read conversation/message records. Each member can read
+their own tracking row and cannot directly write any messaging table.
+`read_chat` advances the authenticated member's cursor to a real message
+number without changing their peer's cursor. Read counts omit deleted
+messages. `list_chats` returns participant-only summaries, unread totals,
+relationship state and peer read cursor. `chat_message_page` provides
+recent-first pages (50 messages), literal message-body search, and
+incremental changes (100 rows). `chat_peer_profile` exposes the same
+completed-profile visibility as Discover.
+
+### Realtime and frontend behavior
+
+The authenticated account provider subscribes to INSERT and UPDATE changes
+on its own `chat_members` rows through Supabase Realtime. Every send, edit,
+delete, read receipt and relationship transition updates participant versions.
+The app refreshes summaries and requests only message changes for the active
+conversation, merging by UUID and change number. Messages themselves are not
+broadcast. Up-to-date data is reconciled on reconnect and browser focus.
+Disconnected sessions retry through a 10-second fallback interval. Typing is
+transient broadcast on an accepted friends' private conversation channel,
+expires automatically after 3.5 seconds, and is not stored in chat tables.
+
+The existing header search preview links to real conversations by student name.
+Menu, mobile navigation, Dashboard, NotificationBell and Messages share the
+same accepted-account unread count. Message requests contribute once to that
+count; the corresponding friendship notification is suppressed when an
+incoming conversation already contains a message. Read receipts are sent
+only when the active chat is focused, visible and scrolled near the latest
+messages. Older history is paginated and preserves scroll position; new
+messages while reading older history show a jump-to-latest indicator.
+
+Real messaging is the default. The optional Demo Mode has visibly marked,
+isolated in-memory conversations, separate unread badges and no Supabase
+message writes. Draft text survives conversation switches during a page visit.
+Account switching remounts the provider and cleans up subscriptions/caches.
+
+Messages persist in PostgreSQL across browser sessions, logout/login,
+development server restarts and deployments. The migration does not clear
+existing data. Explicit user edits and soft deletions change stored history.
+Deleting an account through the profile foreign keys cascades conversations
+and their messages; ordinary friendship removal never deletes a chat.
+
+### Verification
+
+```sh
+npm run build
+npm run typecheck
+npm run lint
+node --experimental-strip-types --test tests/*.test.mjs
+```
+
+The full `tests/discover.database.mjs` migration chain now includes messaging,
+RLS and a simulated Realtime schema. Run with the optional PGlite module
+described above. `tests/chat-concurrency.mjs` uses disposable native
+PostgreSQL and checks concurrent conversation creation and introductory
+sending. The optional Playwright `tests/messaging.browser.mjs` uses two
+authenticated fixture tabs and a simulated Realtime event transport.
+Run against localhost port 5197 with the same browser environment variables
+documented for Step 08. The prior meetup and Discover browser tests reuse
+the isolated Supabase fixture.
+
+Live acceptance needs two completed profiles and a third unauthorized account.
+Test pending introduction, request acceptance, unread counts on a different
+page, typed messages, read receipts, replies/edits/deletion, reconnect,
+friendship removal/restoration, refresh/login, older pages and Demo Mode.
+Verify the private channel settings, actual hosted Realtime delivery, and
+that a third-party account cannot subscribe to or read another conversation.
+
+### Known limitations
+
+This step does not implement delivery acknowledgement separate from sent/read,
+attachments, group chats, voice or video. Chat summaries are paginated from
+PostgreSQL and kept in memory; large inboxes may benefit from server-side
+inbox pagination and more targeted unread queries. Recent messages load first;
+server search pages older results. Drafts are local to the page session.
+Signed avatar URLs use the existing Step 07 private Storage model.
