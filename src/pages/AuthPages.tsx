@@ -1,7 +1,9 @@
+import { supabase } from '@/lib/supabase';
+import { isAuthError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, User as UserIcon, Info } from 'lucide-react';
+import { Link, Navigate } from 'react-router-dom';
+import { Mail, Lock, User as UserIcon } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { Button } from '@/components/Button';
 import { useApp } from '@/context/AppContext';
@@ -66,34 +68,100 @@ function AuthShell({
 }
 
 export function LoginPage() {
-  const { signIn } = useApp();
-  const { t } = useLanguage();
-  const navigate = useNavigate();
+  return <AuthForm register={false} />;
+}
 
+export function RegisterPage() {
+  return <AuthForm register />;
+}
+
+function authError(error: unknown, register: boolean): TranslationKey {
+  if (isAuthRetryableFetchError(error) || error instanceof TypeError) return 'auth.network';
+  if (isAuthError(error)) {
+    if (error.code === 'invalid_credentials') return 'auth.invalidCredentials';
+    if (error.code === 'email_not_confirmed') return 'auth.confirm';
+  }
+  return register ? 'auth.registerFailed' : 'auth.loginFailed';
+}
+
+function AuthForm({ register }: { register: boolean }) {
+  const { isAuthenticated } = useApp();
+  const { t } = useLanguage();
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<TranslationKey | null>(null);
+  const [pending, setPending] = useState(false);
+  const [confirm, setConfirm] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  if (isAuthenticated) return <Navigate to={register ? '/setup' : '/dashboard'} replace />;
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-
-    if (!email.trim() || !password.trim()) {
-      setError('auth.fillBothFields');
+    if (pending) return;
+    setConfirm(false);
+    if (!email.trim() || !password.trim() || (register && !name.trim())) {
+      setError(register ? 'auth.fillAllFields' : 'auth.fillBothFields');
+      return;
+    }
+    if (register && password.length < 8) {
+      setError('auth.shortPassword');
       return;
     }
 
-    // MOCK AUTH: Supabase authentication will replace this.
+    setPending(true);
     setError(null);
-    signIn();
-    navigate('/dashboard');
+    try {
+      const credentials = { email: email.trim(), password };
+      const { data, error } = register
+        ? await supabase.auth.signUp({
+            ...credentials,
+            options: { data: { full_name: name.trim() } },
+          })
+        : await supabase.auth.signInWithPassword(credentials);
+      if (error) throw error;
+      if (!data.session) {
+        if (register && data.user) {
+          setConfirm(true);
+          setPassword('');
+        } else {
+          setError(register ? 'auth.registerFailed' : 'auth.loginFailed');
+        }
+      }
+    } catch (err) {
+      setError(authError(err, register));
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
     <AuthShell
-      title={t('auth.signInTitle')}
-      subtitle={t('auth.demoSubtitle')}
+      title={t(register ? 'auth.createAccount' : 'auth.signInTitle')}
+      subtitle={t(register ? 'auth.passwordHint' : 'auth.welcomeBack')}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {register && (
+          <div>
+            <label className="label" htmlFor="name">
+              {t('auth.fullName')}
+            </label>
+
+            <div className="relative">
+              <UserIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
+
+              <input
+                id="name"
+                className="input pl-10"
+                placeholder={t('auth.namePlaceholder')}
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+          </div>
+        )}
+
         <div>
           <label className="label" htmlFor="email">
             {t('auth.email')}
@@ -126,8 +194,8 @@ export function LoginPage() {
               id="password"
               type="password"
               className="input pl-10"
-              placeholder="••••••••"
-              autoComplete="current-password"
+              placeholder={register ? t('auth.passwordPlaceholder') : '••••••••'}
+              autoComplete={register ? 'new-password' : 'current-password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -143,149 +211,23 @@ export function LoginPage() {
           </p>
         )}
 
-        <Button type="submit" size="lg" className="w-full">
-          {t('common.signIn')}
-        </Button>
-
-        <div className="flex items-start gap-2 rounded-xl bg-primary-50 p-3.5">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-600" />
-
-          <p className="text-xs leading-relaxed text-primary-800">
-            {t('auth.registerNote')}
-          </p>
-        </div>
-
-        <p className="text-center text-sm text-ink-muted">
-          {t('auth.noAccount')}{' '}
-          <Link
-            to="/register"
-            className="font-semibold text-primary-600 hover:underline"
-          >
-            {t('common.getStarted')}
-          </Link>
-        </p>
-      </form>
-    </AuthShell>
-  );
-}
-
-export function RegisterPage() {
-  const { signIn } = useApp();
-  const { t } = useLanguage();
-  const navigate = useNavigate();
-
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<TranslationKey | null>(null);
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-
-    if (!name.trim() || !email.trim() || !password.trim()) {
-      setError('auth.fillAllFields');
-      return;
-    }
-
-    // MOCK AUTH: Supabase registration will replace this.
-    setError(null);
-    signIn();
-    navigate('/setup');
-  };
-
-  return (
-    <AuthShell
-      title={t('auth.createAccount')}
-      subtitle={t('auth.demoSubtitle')}
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="label" htmlFor="name">
-            {t('auth.fullName')}
-          </label>
-
-          <div className="relative">
-            <UserIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
-
-            <input
-              id="name"
-              className="input pl-10"
-              placeholder={t('auth.namePlaceholder')}
-              autoComplete="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="label" htmlFor="reg-email">
-            {t('auth.email')}
-          </label>
-
-          <div className="relative">
-            <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
-
-            <input
-              id="reg-email"
-              type="email"
-              className="input pl-10"
-              placeholder="you@university.edu"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="label" htmlFor="reg-password">
-            {t('auth.password')}
-          </label>
-
-          <div className="relative">
-            <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
-
-            <input
-              id="reg-password"
-              type="password"
-              className="input pl-10"
-              placeholder={t('auth.passwordPlaceholder')}
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-        </div>
-
-        {error && (
-          <p
-            role="alert"
-            className="rounded-xl bg-error-light px-4 py-2.5 text-sm font-medium text-error"
-          >
-            {t(error)}
+        {confirm && (
+          <p role="status" className="rounded-xl bg-primary-50 p-3.5 text-sm text-primary-800">
+            {t('auth.confirm')}
           </p>
         )}
 
-        <Button type="submit" size="lg" className="w-full">
-          {t('auth.createAccount')}
+        <Button disabled={pending} type="submit" size="lg" className="w-full">
+          {t(pending ? 'common.loading' : register ? 'auth.createAccount' : 'common.signIn')}
         </Button>
 
-        <div className="flex items-start gap-2 rounded-xl bg-primary-50 p-3.5">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-600" />
-
-          <p className="text-xs leading-relaxed text-primary-800">
-            {t('auth.registerNote')}
-          </p>
-        </div>
-
         <p className="text-center text-sm text-ink-muted">
-          {t('auth.haveAccount')}{' '}
+          {t(register ? 'auth.haveAccount' : 'auth.noAccount')}{' '}
           <Link
-            to="/login"
+            to={register ? '/login' : '/register'}
             className="font-semibold text-primary-600 hover:underline"
           >
-            {t('common.signIn')}
+            {t(register ? 'common.signIn' : 'common.getStarted')}
           </Link>
         </p>
       </form>

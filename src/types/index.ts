@@ -11,7 +11,7 @@ export interface Student {
   interests: string[];
   skillsToTeach: string[];
   skillsToLearn: string[];
-  format: 'Online' | 'In person' | 'Both';
+  format: '' | 'Online' | 'In person' | 'Both';
   availability: string[];
   connections: number;
 }

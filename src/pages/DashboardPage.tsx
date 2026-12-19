@@ -50,7 +50,7 @@ export function DashboardPage() {
     <div>
       <PageHeader
         icon={LayoutDashboard}
-        title={`${t('dashboard.greeting')}, ${user.name.split(' ')[0]}!`}
+        title={`${t('dashboard.greeting')}${user.name ? ', ' + user.name.split(' ')[0] : ''}!`}
         subtitle={t('brand.tagline')}
       />
 

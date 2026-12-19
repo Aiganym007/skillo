@@ -1,12 +1,15 @@
+import { supabase } from '@/lib/supabase';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Settings, LogOut, ShieldCheck, ChevronDown } from 'lucide-react';
+import { User, Settings, LogOut, ChevronDown } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { useApp } from '@/context/AppContext';
 import { useLanguage } from '@/context/LanguageContext';
 
 export function UserMenu() {
-  const { user, signOut } = useApp();
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const { user } = useApp();
   const { t, l } = useLanguage();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -23,7 +26,6 @@ export function UserMenu() {
   const items = [
     { label: t('nav.profile'), icon: User, to: '/profile' },
     { label: t('nav.settings'), icon: Settings, to: '/settings' },
-    { label: t('nav.admin'), icon: ShieldCheck, to: '/admin' },
   ];
 
   return (
@@ -41,7 +43,7 @@ export function UserMenu() {
         <div className="absolute right-0 top-full z-40 mt-2 w-56 overflow-hidden rounded-2xl border border-gray-200/70 bg-white py-1.5 shadow-lift">
           <div className="border-b border-gray-100 px-4 pb-2.5 pt-2">
             <p className="truncate text-sm font-bold text-ink">{user.name}</p>
-            <p className="truncate text-xs text-ink-muted">{l(user.university)}</p>
+            <p className="truncate text-xs text-ink-muted">{user.university}</p>
           </div>
           {items.map(({ label, icon: Icon, to }) => (
             <button
@@ -57,16 +59,24 @@ export function UserMenu() {
             </button>
           ))}
           <div className="border-t border-gray-100 pt-1">
+            {failed && <p role="alert" className="px-4 text-sm text-error">{t('auth.logoutFailed')}</p>}
             <button
-              onClick={() => {
-                setOpen(false);
-                signOut();
-                navigate('/');
+              disabled={pending}
+              onClick={async () => {
+                setPending(true);
+                setFailed(false);
+                try {
+                  const { error } = await supabase.auth.signOut();
+                  if (error) throw error;
+                } catch {
+                  setFailed(true);
+                  setPending(false);
+                }
               }}
               className="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-error transition hover:bg-error-light"
             >
               <LogOut className="h-4 w-4" />
-              {t('common.signOut')}
+              {t(pending ? 'common.loading' : 'common.signOut')}
             </button>
           </div>
         </div>

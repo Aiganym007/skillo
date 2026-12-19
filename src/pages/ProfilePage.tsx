@@ -84,9 +84,12 @@ export function ProfilePage() {
 
       {editing ? (
         <form onSubmit={handleSubmit} className="card space-y-4 p-6">
+          <p className="text-xs text-ink-muted">{t('auth.preview')}</p>
           <div className="flex items-center gap-5">
             <div className="relative">
-              <img src={user.avatarUrl} alt={user.name} className="h-20 w-20 rounded-2xl object-cover" />
+              {user.avatarUrl ? (
+                <img src={user.avatarUrl} alt={user.name} className="h-20 w-20 rounded-2xl object-cover" />
+              ) : <Avatar student={user} size="xl" />}
               <label
                 htmlFor="edit-photo"
                 className="absolute -bottom-1 -right-1 grid h-8 w-8 cursor-pointer place-items-center rounded-xl bg-primary-600 text-white shadow-soft transition hover:bg-primary-700"
@@ -124,6 +127,7 @@ export function ProfilePage() {
             <div>
               <label className="label" htmlFor="pf-year">{t('setup.year')}</label>
               <select id="pf-year" className="input" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+                  <option value={0}>—</option>
                 {[1, 2, 3, 4, 5, 6].map((y) => (
                   <option key={y} value={y}>{l("Year")} {y}</option>
                 ))}
@@ -161,15 +165,20 @@ export function ProfilePage() {
               <Avatar student={user} size="xl" />
               <div className="min-w-0 flex-1">
                 <h2 className="text-xl font-extrabold text-ink">{user.name}</h2>
+                <p className="break-all text-xs text-ink-muted">ID: {user.id}</p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-muted">
-                  <span className="flex items-center gap-1.5">
-                    <GraduationCap className="h-4 w-4 text-primary-500" />
-                    {l(user.degree)} · {l("Year")} {user.year}
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="h-4 w-4 text-primary-500" />
-                    {l(user.university)}
-                  </span>
+                  {(user.degree || user.year > 0) && (
+                    <span className="flex items-center gap-1.5">
+                      <GraduationCap className="h-4 w-4 text-primary-500" />
+                      {user.degree} {user.year > 0 && `${l("Year")} ${user.year}`}
+                    </span>
+                  )}
+                  {user.university && (
+                    <span className="flex items-center gap-1.5">
+                      <MapPin className="h-4 w-4 text-primary-500" />
+                      {user.university}
+                    </span>
+                  )}
                 </p>
                 <p className="mt-2 text-xs font-semibold text-primary-600">
                   {user.connections} {t('profile.connections')}
@@ -178,7 +187,7 @@ export function ProfilePage() {
             </div>
             <div className="mt-5 border-t border-gray-100 pt-5">
               <p className="label">{t('profile.about')}</p>
-              <p className="text-sm leading-relaxed text-ink-muted">{l(user.bio)}</p>
+              <p className="text-sm leading-relaxed text-ink-muted">{user.bio}</p>
             </div>
           </div>
 
@@ -205,7 +214,7 @@ export function ProfilePage() {
                 ))}
               </div>
               <p className="mt-3 text-xs text-ink-muted">
-                {t('profile.format')}: {l(user.format)}
+                {t('profile.format')}: {user.format ? l(user.format) : '—'}
               </p>
             </div>
             <div className="card p-5">
