@@ -1,3 +1,4 @@
+import { badgeText } from '@/services/chatLogic';
 import { educationLabel, universities } from '@/data/education';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
@@ -41,6 +42,7 @@ const accountNav: NavItem[] = [
 ];
 
 function Section({ items, title }: { items: NavItem[]; title?: TranslationKey }) {
+  const { messaging } = useApp();
   const { t } = useLanguage();
   return (
     <div className="mt-5 first:mt-0">
@@ -62,6 +64,7 @@ function Section({ items, title }: { items: NavItem[]; title?: TranslationKey })
           >
             <Icon className="h-[18px] w-[18px]" />
             {t(labelKey)}
+            {to === '/messages' && messaging.unread > 0 && <span aria-label={t('messages.unreadCount').replace('{count}', String(messaging.unread))} className="ml-auto rounded-full bg-error px-2 py-0.5 text-xs font-bold text-white">{badgeText(messaging.unread)}</span>}
           </NavLink>
         ))}
       </nav>
@@ -108,6 +111,7 @@ const mobileNav: NavItem[] = [
 ];
 
 export function AppLayout() {
+  const { messaging } = useApp();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const location = useLocation();
   const { t, l } = useLanguage();
@@ -185,7 +189,9 @@ export function AppLayout() {
                 }`
               }
             >
-              <Icon className="h-5 w-5" />
+              <span className="relative"><Icon className="h-5 w-5" />
+                {to === '/messages' && messaging.unread > 0 && <span aria-label={t('messages.unreadCount').replace('{count}', String(messaging.unread))} className="absolute -right-3 -top-1 rounded-full bg-error px-1 text-[10px] font-bold text-white">{badgeText(messaging.unread)}</span>}
+              </span>
               {t(labelKey)}
             </NavLink>
           ))}

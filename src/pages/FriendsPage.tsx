@@ -1,3 +1,5 @@
+import { MessageButton } from '@/components/MessageButton';
+import { PeerProfileModal } from '@/components/PeerProfileModal';
 import { useState } from 'react';
 import { HeartHandshake, Clock, RefreshCw } from 'lucide-react';
 import type { Friendship } from '@/types';
@@ -13,13 +15,14 @@ import { FriendshipActions, FriendshipFeedback } from '@/components/FriendshipAc
 
 function FriendRow({ relationship }: { relationship: Friendship }) {
   const { t, language } = useLanguage();
+  const [profileOpen, setProfileOpen] = useState(false);
   const { peer, status, direction, createdAt } = relationship;
   return (
     <div className="card min-w-0 p-4">
       <div className="flex items-start gap-3">
-        <Avatar student={peer} size="md" />
+        <button type="button" onClick={() => setProfileOpen(true)} aria-label={t('discover.viewProfile')}><Avatar student={peer} size="md" /></button>
         <div className="min-w-0 flex-1">
-          <p className="break-words text-sm font-bold text-ink">{peer.name}</p>
+          <button type="button" onClick={() => setProfileOpen(true)} className="break-words text-left text-sm font-bold text-ink hover:underline">{peer.name}</button>
           <p className="break-words text-xs text-ink-muted">{educationDescription(peer, language)}</p>
           <p className="break-words text-xs text-ink-subtle">{educationLabel(universities, peer.university, language)}</p>
           {status === 'pending' && (
@@ -31,7 +34,8 @@ function FriendRow({ relationship }: { relationship: Friendship }) {
           )}
         </div>
       </div>
-      <div className="mt-3"><FriendshipActions peerId={peer.id} /></div>
+      <div className="mt-3 flex flex-wrap gap-2"><FriendshipActions peerId={peer.id} /><MessageButton peerId={peer.id} /></div>
+      {profileOpen && <PeerProfileModal peerId={peer.id} onClose={() => setProfileOpen(false)} />}
     </div>
   );
 }

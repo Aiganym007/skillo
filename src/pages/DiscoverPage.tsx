@@ -1,3 +1,4 @@
+import { MessageButton } from '@/components/MessageButton';
 import { Link } from 'react-router-dom';
 import { formatMeetupDate, meetupStatus } from '@/services/meetupLogic';
 import { educationDescription } from '@/services/educationDisplay';
@@ -126,6 +127,7 @@ function StudentProfile({ result, onClose }: { result: MatchResult; onClose: () 
         </div>
         <FriendshipFeedback />
         <FriendshipActions peerId={student.id} />
+        <MessageButton peerId={student.id} onNavigate={onClose} />
         <div>
           <h4 className="label">{t('profile.about')}</h4>
           <p className="whitespace-pre-wrap break-words text-sm text-ink-muted">{student.bio || t('profile.empty')}</p>

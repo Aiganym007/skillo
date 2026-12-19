@@ -199,3 +199,35 @@ export interface MeetupNotice {
   created_at: string;
   read_at: string | null;
 }
+
+export type ChatMode = 'friends' | 'intro' | 'incoming' | 'waiting' | 'closed';
+
+export interface ChatSummary {
+  id: string;
+  peer: FriendshipPeer;
+  lastBody: string | null;
+  lastAt: string;
+  lastSender: string | null;
+  lastDeleted: boolean;
+  unread: number;
+  readThrough: number;
+  peerReadThrough: number;
+  version: number;
+  mode: ChatMode;
+  relationshipId: string | null;
+  hasMessages: boolean;
+}
+
+export interface ChatMessage {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  message_no: number;
+  change_no: number;
+  body: string | null;
+  reply_to: string | null;
+  is_intro: boolean;
+  created_at: string;
+  edited_at: string | null;
+  deleted_at: string | null;
+}

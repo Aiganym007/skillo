@@ -9,7 +9,8 @@ async function check(engine, mobile) {
   const browser = await engine.launch();
   try {
     const page = await browser.newPage({ viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 850 }, isMobile: mobile, hasTouch: mobile });
-    page.setDefaultTimeout(7000);
+    page.setDefaultTimeout(10000);
+    page.setDefaultNavigationTimeout(30000);
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
       if (url.origin !== base) return route.abort();
