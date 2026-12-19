@@ -127,3 +127,18 @@ export interface UpcomingMeetup {
 }
 
 export type AdminTab = 'overview' | 'users' | 'meetups' | 'categories' | 'reports';
+
+export type DegreeLevel = 'bachelor' | 'master' | 'phd' | 'other';
+
+interface Education {
+  degreeLevel: DegreeLevel | '';
+  major: string;
+}
+
+export type ProfileFields = Omit<Student, 'id' | 'avatarUrl' | 'connections' | 'degree'> & Education;
+
+export interface AccountProfile extends Student, Education {
+  avatarPath: string;
+  setupComplete: boolean;
+  revision: number;
+}
