@@ -1,3 +1,4 @@
+import { educationLabel, universities } from '@/data/education';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   Compass, CalendarDays, HeartHandshake, MessageCircle, Sparkles, TrendingUp,
@@ -70,6 +71,7 @@ function Section({ items, title }: { items: NavItem[]; title?: TranslationKey })
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { user } = useApp();
+  const { language } = useLanguage();
 
   return (
     <div className="flex h-full flex-col" onClick={onNavigate}>
@@ -89,7 +91,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <Avatar student={user} size="md" />
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold text-ink">{user.name}</span>
-            <span className="block truncate text-xs text-ink-muted">{user.university}</span>
+            <span className="block truncate text-xs text-ink-muted">{educationLabel(universities, user.university, language)}</span>
           </span>
         </NavLink>
       </div>

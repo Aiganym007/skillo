@@ -1,6 +1,6 @@
 # Step 04 database baseline
 
-The remote definitions have not been verified. This directory contains no executable migration yet. Do not reset the existing database or replay a baseline against it.
+The remote definitions have not been verified. The [Step 06 migration](20261219060000_profile_details.sql) requires an existing Step 04 installation. See the [setup instructions](../../README.md#step-06-profiles-and-photos). Do not reset the existing database or replay a baseline against it.
 
 ## Source definitions needed
 
@@ -36,3 +36,7 @@ WHERE t.tgrelid = 'auth.users'::regclass
 ```
 
 Include any additional application objects outside public separately. Exclude user records, credentials, tokens and Supabase-managed schema internals. Review the resulting migration against a disposable project before using it to provision new environments.
+
+## Step 06 education update
+
+Apply [20261219061000_profile_education.sql](20261219061000_profile_education.sql) once after the original profile migration. It preserves legacy degree text, adds a separate level and major, and exposes the authenticated version 2 RPC. Do not rerun the original profile migration on an existing installation.

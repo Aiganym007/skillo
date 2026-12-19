@@ -22,13 +22,14 @@ import { ProfilePage } from '@/pages/ProfilePage';
 import { SettingsPage } from '@/pages/SettingsPage';
 
 function RequireAuth() {
-  const { isAuthenticated, profileLoading, profileFailed } = useApp();
+  const { isAuthenticated, profileLoading, profileFailed, photoWarning } = useApp();
   const { t } = useLanguage();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   if (profileLoading) return <p role="status" className="p-8 text-center">{t('common.loading')}</p>;
   return (
     <>
       {profileFailed && <p role="alert" className="bg-error-light p-3 text-center text-error">{t('auth.profileFailed')}</p>}
+      {photoWarning && <p role="alert" className="bg-error-light p-3 text-center text-error">{t('profile.photoWarning')}</p>}
       <Outlet />
     </>
   );

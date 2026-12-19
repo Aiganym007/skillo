@@ -1,3 +1,4 @@
+import { educationLabel, universities } from '@/data/education';
 import { supabase } from '@/lib/supabase';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -10,7 +11,7 @@ export function UserMenu() {
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const { user } = useApp();
-  const { t, l } = useLanguage();
+  const { t, l, language } = useLanguage();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -43,7 +44,7 @@ export function UserMenu() {
         <div className="absolute right-0 top-full z-40 mt-2 w-56 overflow-hidden rounded-2xl border border-gray-200/70 bg-white py-1.5 shadow-lift">
           <div className="border-b border-gray-100 px-4 pb-2.5 pt-2">
             <p className="truncate text-sm font-bold text-ink">{user.name}</p>
-            <p className="truncate text-xs text-ink-muted">{user.university}</p>
+            <p className="truncate text-xs text-ink-muted">{educationLabel(universities, user.university, language)}</p>
           </div>
           {items.map(({ label, icon: Icon, to }) => (
             <button

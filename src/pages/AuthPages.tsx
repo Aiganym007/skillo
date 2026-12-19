@@ -85,7 +85,7 @@ function authError(error: unknown, register: boolean): TranslationKey {
 }
 
 function AuthForm({ register }: { register: boolean }) {
-  const { isAuthenticated } = useApp();
+  const { isAuthenticated, user, profileLoading, profileFailed } = useApp();
   const { t } = useLanguage();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -94,7 +94,8 @@ function AuthForm({ register }: { register: boolean }) {
   const [pending, setPending] = useState(false);
   const [confirm, setConfirm] = useState(false);
 
-  if (isAuthenticated) return <Navigate to={register ? '/setup' : '/dashboard'} replace />;
+  if (profileLoading) return <p role="status">{t('common.loading')}</p>;
+  if (isAuthenticated) return <Navigate to={!profileFailed && !user.setupComplete ? '/setup' : '/dashboard'} replace />;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
