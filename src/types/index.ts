@@ -16,15 +16,6 @@ export interface Student {
   connections: number;
 }
 
-export interface MatchResult {
-  student: Student;
-  score: number;
-  sharedInterests: string[];
-  youCanLearn: string[];
-  youCanTeach: string[];
-  sharedDays: string[];
-}
-
 export type MeetupCategory = 'Study' | 'Sports' | 'Arts' | 'Tech' | 'Culture' | 'Social';
 
 export interface Meetup {
@@ -141,4 +132,19 @@ export interface AccountProfile extends Student, Education {
   avatarPath: string;
   setupComplete: boolean;
   revision: number;
+}
+
+export interface DiscoverStudent extends Omit<Student, 'connections'>, Education {}
+
+export type FriendshipAction = 'send' | 'accept' | 'decline' | 'cancel' | 'remove';
+
+export type FriendshipPeer = Pick<DiscoverStudent,
+  'id' | 'name' | 'university' | 'degree' | 'degreeLevel' | 'major' | 'year' | 'avatarUrl'>;
+
+export interface Friendship {
+  id: string;
+  status: 'pending' | 'accepted';
+  direction: 'incoming' | 'outgoing';
+  createdAt: string;
+  peer: FriendshipPeer;
 }

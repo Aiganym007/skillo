@@ -1,3 +1,4 @@
+import { displayLegacyDegree } from '@/services/educationDisplay';
 import { EducationAutocomplete, SelectionField } from './SelectionField';
 import { majors, universities } from '@/data/education';
 import { Avatar } from '@/components/Avatar';
@@ -102,7 +103,7 @@ interface Props {
 
 export function ProfileForm({ setup, onSaved, onCancel }: Props) {
   const { user, updateProfile, profileFailed } = useApp();
-  const { t, l } = useLanguage();
+  const { t, l, language } = useLanguage();
   const [name, setName] = useState(user.name);
   const [university, setUniversity] = useState(user.university);
   const [degreeLevel, setDegreeLevel] = useState(user.degreeLevel);
@@ -235,7 +236,7 @@ export function ProfileForm({ setup, onSaved, onCancel }: Props) {
               value={String(year)} onChange={value => setYear(Number(value))} />
             {user.degree && (
               <p className="self-center break-words text-sm text-ink-muted">
-                {t('education.previous')} · {user.degree}
+                {t('education.previous')} · {displayLegacyDegree(user.degree, language)}
               </p>
             )}
           </div>

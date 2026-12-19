@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Student } from '@/types';
 
@@ -34,13 +35,15 @@ interface AvatarProps {
 export function Avatar({ student, name, src, size = 'md', to }: AvatarProps) {
   const displayName = name ?? student?.name ?? '?';
   const imageSrc = src ?? student?.avatarUrl;
-  const initial = displayName.charAt(0).toUpperCase();
+  const [failedSource, setFailedSource] = useState<string>();
+  const initial = displayName.charAt(0).toUpperCase() || '?';
 
-  const inner = imageSrc ? (
+  const inner = imageSrc && failedSource !== imageSrc ? (
     <img
       src={imageSrc}
       alt={displayName}
       loading="lazy"
+      onError={() => setFailedSource(imageSrc)}
       className={`${sizeClasses[size]} shrink-0 rounded-full object-cover ring-2 ring-white`}
     />
   ) : (
