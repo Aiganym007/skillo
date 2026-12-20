@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const { PGlite } = await import(process.env.PGLITE_MODULE || '@electric-sql/pglite');
-const db = new PGlite();
+const { pg_trgm } = await import(process.env.PGLITE_MODULE ? new URL('./contrib/pg_trgm.js', `file://${process.env.PGLITE_MODULE}`).href : '@electric-sql/pglite/contrib/pg_trgm');
+const db = new PGlite({ extensions: { pg_trgm } });
 const a = '11111111-1111-1111-1111-111111111111';
 const b = '22222222-2222-2222-2222-222222222222';
 const c = '33333333-3333-3333-3333-333333333333';
@@ -392,6 +393,173 @@ try {
   await assert.rejects(page(conversation),/permission/);
   await assert.rejects(openChat(a),/permission/);
   console.log('PASS messaging migration, authorization, intro and abuse prevention, reply/edit/delete, read receipts, search, cursor, restoration and private Realtime policy fixtures');
+  await exec('reset role');
+  // An existing extension in a different schema must also work.
+  await exec('create schema search_fixture_ext; create extension pg_trgm with schema search_fixture_ext');
+  await exec(readFileSync(new URL('../supabase/migrations/20261220010000_global_search.sql', import.meta.url), 'utf8'));
+  await switchAccount(a);
+  const search = async (entity, query, filters = {}, limit = 20, offset = 0) => (await db.query(`select search_skillo_${entity}($1,$2,$3,$4) as result`, [query, JSON.stringify(filters), limit, offset])).rows[0].result;
+  const d='44444444-4444-4444-4444-444444444444';
+  const e='55555555-5555-5555-5555-555555555555';
+  const future='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaab';
+  const cancelled='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaac';
+  await exec('reset role');
+  await exec(`insert into auth.users values ('${d}'),('${e}');
+    insert into profiles(id,full_name,university,degree_level,academic_major,setup_complete,meeting_format,available_days,bio,private_fixture)
+      values ('${d}','Dana Exact','Nazarbayev University','bachelor','Law',true,'in_person',array['Wed'],'JavaScript research','secret D'),
+        ('${e}','Secret Incomplete','KBTU',null,null,false,null,'{}','Secret incomplete bio','secret E');
+    update profiles set full_name='Dana',university='Kazakh-British Technical University',academic_major='Computer Science',bio='Public biography',meeting_format='both' where id='${b}';
+    update profiles set full_name='Dana Prefix',university='КБТУ',academic_major='Data Science',meeting_format='online',available_days=array['Fri'] where id='${c}';
+    delete from profile_tags where profile_id in ('${b}','${c}');
+    insert into profile_tags(profile_id,kind,label,position) values
+      ('${b}','teach','English',1),('${b}','teach','Ағылшын тілі',2),('${b}','teach','Java',3),('${b}','teach','Programming',4),('${b}','learn','Python',1),('${b}','interest','Chess',1),
+      ('${c}','teach','Python',1);
+  `);
+  await exec(`insert into profile_tags(profile_id,kind,label,position) values
+      ('${c}','teach','Английский язык',2),('${c}','teach','Бағдарламалау',3),('${c}','learn','JavaScript',1),('${c}','learn','Mathematics',2),
+      ('${d}','teach','JavaScript',1),('${d}','learn','Программирование',1),('${d}','learn','Математика',2),('${e}','teach','Secret Skill',1);
+    insert into meetups(id,organizer_id,title,description,topic,category,starts_at,duration_minutes,meeting_format,meeting_link,capacity,cancelled_at)
+      values ('${future}','${b}','Python basics','Learn coding together','Python','Tech',now()+interval '1 day',60,'online','https://example.test/private-search-link',2,null),
+      ('${cancelled}','${b}','Python cancelled','Hidden cancelled event','Python','Tech',now()+interval '2 days',60,'online','https://example.test/private',2,now());
+    insert into meetup_participants(meetup_id,profile_id) values ('${future}','${b}'),('${cancelled}','${b}');`);
+  const { universities, majors } = await import('../src/data/education.ts');
+  const { skillAliasGroups } = await import('../src/data/searchAliases.ts');
+  await exec('set enable_seqscan=off');
+  for (const [table, identity, expression, restriction, index] of [
+    ['profile_tags','profile_id','skillo_search.norm(label)','','search_tags_text'],
+    ['profiles','id','skillo_search.profile_doc(full_name,university,academic_major,degree,bio)','setup_complete and ','search_profiles_text'],
+    ['meetups','id','skillo_search.meetup_doc(title,topic,description,category,meeting_format)','','search_meetups_text'],
+  ]) {
+    const plan = await rows(`explain select ${identity} from public.${table} where ${restriction}(${expression} like any(array['%python%']) or skillo_search.fuzzy_candidate(${expression},array['pythno']))`);
+    const explanation = plan.map(row=>row['QUERY PLAN']).join('\n');
+    if (table === 'profile_tags') assert.match(explanation,new RegExp(index));
+    // Small profile/meetup fixtures may favor existing primary/partial indexes.
+    assert.match(explanation,/OPERATOR\(search_fixture_ext\.%>\)/);
+    assert.equal((await rows(`select indexname from pg_indexes where indexname='${index}'`)).length,1);
+  }
+  await exec('reset enable_seqscan');
+  const aliasRows = await rows('select kind,canonical,alias from skillo_search.aliases');
+  const aliasKeys = new Set(aliasRows.map(row=>[row.kind,row.canonical,row.alias].join('|')));
+  const { normalizeLabel } = await import('../src/services/discoverMatching.ts');
+  for (const [kind, groups] of [['university',universities],['major',majors]]) for (const item of groups) {
+    for (const label of [item.en,item.ru,item.kk,...item.aliases]) assert.ok(aliasKeys.has([kind,normalizeLabel(item.en),normalizeLabel(label)].join('|')));
+  }
+  for (const group of skillAliasGroups) for (const label of group) assert.ok(aliasKeys.has(['skill',normalizeLabel(group[0]),normalizeLabel(label)].join('|')));
+  await switchAccount(a);
+  const ids = result => result.items.map(row=>row.id);
+  const students = (q, f={}, limit=20, offset=0) => search('students',q,f,limit,offset);
+  const skills = (q,f={},limit=20,offset=0) => search('skills',q,f,limit,offset);
+  const meetups = (q,f={},limit=20,offset=0) => search('meetups',q,f,limit,offset);
+  assert.deepEqual(ids(await students('Dana')), [b,c,d]);
+  assert.equal((await students('DANA')).items[0].relevance,100);
+  assert.deepEqual(ids(await students(' EXACT')), [d]);
+  assert.equal((await students('ana')).items[0].relevance,60);
+  assert.equal((await students('Dnaa')).items[0].relevance,40);
+  for(const q of ['KBTU','кбту','ҚБТУ','Kazakh-British Technical University','Қазақстан-Британ техникалық университеті']) {
+    assert.deepEqual(new Set(ids(await students(q))),new Set([b,c]));
+  }
+  assert.deepEqual(ids(await students('Компьютерные науки')), [b]);
+  assert.deepEqual(new Set(ids(await students('КБТУ Python'))), new Set([b,c]));
+  assert.deepEqual(ids(await students('Public biography')), [b]);
+  assert.equal((await students('Secret Incomplete')).total,0);
+  assert.equal((await students('Secret Skill')).total,0);
+  assert.equal((await students('Name')).items.some(row=>row.id===a),false);
+  assert.equal((await students('Approved')).total,0); // Private message content.
+  assert.equal((await skills('Approved')).total,0);
+  assert.equal((await meetups('Approved')).total,0);
+  assert.equal((await students('Dana')).items.some(row=>row.id===a||row.id===e||'private_fixture' in row||'email' in row),false);
+  assert.equal((await students('Dana')).items.find(row=>row.id===b).avatar_path,path(b));
+  const studentPage = await students('Dana',{},1,0);
+  assert.equal(studentPage.total,3);
+  assert.deepEqual(ids(studentPage), [b]);
+  assert.deepEqual(ids(await students('Dana',{},1,1)), [c]);
+  assert.equal((await students('Dana',{},1,3)).total,3);
+  assert.deepEqual(ids(await students('Dana',{university:'КБТУ',major:'Компьютерные науки',teach:'Ағылшын тілі',learn:'Python',format:'online',days:['Mon'],minimum:90})),[b]);
+  assert.deepEqual(ids(await students('Dana',{teach:'Java'})),[b]);
+  assert.equal((await students('Dana',{days:['Sun']})).total,0);
+  const { computeMatch } = await import('../src/services/discoverMatching.ts');
+  const own=(await rows(`select * from profiles where id='${a}'`))[0];
+  const ownTags=await rows('select * from profile_tags');
+  const profileShape=(row, teach,learn,interests)=>({id:row.id,university:row.university,format:row.meeting_format,availability:row.available_days,skillsToTeach:teach,skillsToLearn:learn,interests});
+  const ownShape=profileShape(own,ownTags.filter(x=>x.kind==='teach').map(x=>x.label),ownTags.filter(x=>x.kind==='learn').map(x=>x.label),ownTags.filter(x=>x.kind==='interest').map(x=>x.label));
+  for(const row of (await students('Dana')).items) assert.equal(row.compatibility,computeMatch(ownShape,profileShape(row,row.skills_to_teach,row.skills_to_learn,row.interests)).score);
+  assert.deepEqual(await students('Dana'),await students('Dana'));
+  for(const q of ['English','английский','Ағылшын тілі']) {
+    const english=(await skills(q)).items.find(row=>row.key==='english');
+    assert.equal(english.teaching,2); assert.equal(english.learning,0); assert.equal(english.previews.length,2);
+  }
+  for(const q of ['Programming','Программирование','Бағдарламалау']) {
+    const programming=(await skills(q)).items.find(row=>row.key==='programming');
+    assert.equal(programming.teaching,2); assert.equal(programming.learning,1);
+  }
+  const java=await skills('Java');
+  assert.equal(java.items[0].key,'java'); assert.ok(java.items.some(row=>row.key==='javascript'));
+  assert.deepEqual(ids(await students('',{skill:'java',direction:'teach'})),[b]);
+  assert.deepEqual(ids(await students('',{skill:'javascript',direction:'teach'})),[d]);
+  assert.deepEqual(ids(await students('',{skill:'javascript',direction:'learn'})),[c]);
+  assert.equal((await skills('Mathematics')).items[0].learning,2);
+  assert.equal((await skills('English',{learning:true})).total,0);
+  assert.equal((await skills('Python',{upcoming:true})).items[0].upcoming,true);
+  assert.equal((await skills('Python')).items[0].teaching,1); // Excludes viewer's teaching tag.
+  assert.equal((await skills('Secret Skill')).total,0);
+  assert.equal((await skills('pythno')).items[0].key,'python');
+  assert.equal((await skills('Англиский')).items[0].key,'english');
+  assert.equal((await skills('Бағдарламлау')).items[0].key,'programming');
+  const upcoming=await meetups('Python');
+  assert.equal(upcoming.items[0].id,future);
+  assert.equal(upcoming.items[0].joined,false);
+  assert.equal('meeting_link' in upcoming.items[0],false); assert.equal('location' in upcoming.items[0],false);
+  assert.equal((await meetups('private-search-link')).total,0);
+  assert.equal((await meetups('cancelled')).total,0);
+  assert.deepEqual(ids(await meetups('Онлайн')), [future]);
+  assert.deepEqual(ids(await meetups('',{skill:'python',category:'Tech',format:'online',capacity:true})),[future]);
+  assert.equal((await meetups('',{skill:'java'})).total,0);
+  assert.deepEqual(ids(await meetups('Dana')), [future]);
+  await assert.rejects(rows(`select meetup_details('${future}')`),/meetup_forbidden/);
+  await rows(`select change_meetup('${future}','join',0)`);
+  assert.equal((await meetups('Python')).items[0].joined,true);
+  assert.equal((await meetups('Python',{capacity:true})).total,0);
+  await rows(`select change_meetup('${future}','leave',0)`);
+  assert.equal((await meetups('Python')).items[0].participant_count,1);
+  await assert.rejects(students('x'.repeat(121)),/search_invalid/);
+  await assert.rejects(students('Dana',{},41),/search_invalid/);
+  await assert.rejects(students('Dana',{},20,10001),/search_invalid/);
+  assert.equal((await students("%' OR 1=1 --")).total,0);
+  assert.equal((await students('')).total,0);
+  await assert.rejects(rows('select * from skillo_search.aliases'),/permission/);
+  await assert.rejects(rows("select skillo_search.canonical('skill','English')"),/permission/);
+  assert.equal((await rows("select skillo_search.norm('  КБТУ  ') as normalized"))[0].normalized,'кбту');
+  await assert.rejects(rows('select * from meetups'),/permission/);
+  assert.equal((await rows(`select id from profiles where id='${b}'`)).length,0);
+  await switchAccount(b);
+  assert.equal((await students('Dana')).items.some(row=>row.id===b),false);
+  assert.deepEqual(ids(await meetups('cancelled')),[cancelled]);
+  assert.ok((await chats()).length>0);
+  assert.ok((await list()).length>0);
+  const version=(await rows('select profile_revision from profiles'))[0].profile_revision;
+  await rows(`select save_skillo_profile_v2('${b}',${version},'Updated Search Name','KBTU','master','Computer Science',3,'Updated bio','both',array['Mon'],'${path(b)}',array['Chess'],array['English'],array['Python'])`);
+  await switchAccount(a);
+  assert.deepEqual(ids(await students('Updated Search Name')),[b]);
+  assert.equal((await students('Dana')).items.some(row=>row.id===b),false);
+  await switchAccount(e);
+  await rows(`select save_skillo_profile_v2('${e}',0,'New Search Student','KBTU','bachelor','Computer Science',1,'New profile','online',array['Fri'],null,array['Chess'],array['Programming'],array['Mathematics'])`);
+  await switchAccount(a);
+  assert.deepEqual(ids(await students('New Search Student')),[e]);
+  await switchAccount(b);
+  await rows(`select save_meetup('${future}',0,'Updated Python clinic','Updated public description','Python','Tech',now()+interval '3 days',60,'online','https://example.test/new-private-link','',3)`);
+  await switchAccount(a);
+  assert.deepEqual(ids(await meetups('Updated Python clinic')),[future]);
+  assert.equal((await meetups('new-private-link')).total,0);
+  await switchAccount(b);
+  await rows(`select change_meetup('${future}','cancel',1)`);
+  await switchAccount(a);
+  assert.equal((await meetups('Updated Python clinic')).total,0);
+  await exec("set role anon; set app.uid=''");
+  await assert.rejects(students('Dana'),/permission/);
+  await assert.rejects(skills('Python'),/permission/);
+  await assert.rejects(meetups('Python'),/permission/);
+  console.log('PASS global search relevance, three-language aliases, mixed terms, matching-score parity, skill aggregation and exact drilldown, pagination, filters, availability, participation and authorization');
+
 } finally {
   await db.close();
 }

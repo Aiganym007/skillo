@@ -80,3 +80,20 @@ tables. Hosted Supabase delegates policy creation to the SQL Editor's
 If the original migration rolled back on a table ownership error, run the
 entire corrected migration. Configure Realtime private-channel authorization as
 described in the [README](../../README.md#step-09-real-time-messaging).
+
+## Step 10 global search
+
+Apply [20261220010000_global_search.sql](20261220010000_global_search.sql) once
+in SQL Editor as `postgres`, after Step 09. It creates the internal
+`skillo_search` schema, a restricted multilingual alias catalog, normalized
+lookup and `pg_trgm` indexes, and authenticated read-only RPCs
+`search_skillo_students`, `search_skillo_skills`, and `search_skillo_meetups`.
+The migration uses the installed `pg_trgm` extension schema or creates the
+extension in `extensions` if needed. Existing records, grants, RLS policies
+and private Storage remain intact. Authenticated users can execute only the
+internal text transforms needed to maintain profile/tag expression indexes.
+The alias table and other helpers remain restricted. No additional Realtime
+settings are needed.
+See the [README](../../README.md#step-10-global-search) for setup, ranking,
+security and testing instructions. Future alias catalog changes should use
+additional migrations.

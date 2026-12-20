@@ -4,7 +4,7 @@ import type { DiscoverStudent } from '@/types';
 const formats = { online: 'Online', in_person: 'In person', both: 'Both' } as const;
 const avatars = supabase.storage.from('avatars');
 
-interface DiscoveryRow {
+export interface DiscoveryRow {
   id: string;
   full_name: string | null;
   avatar_path: string | null;
@@ -39,7 +39,11 @@ export async function loadDiscoverStudents(accountId: string, signal: AbortSigna
   }
   if (signal.aborted) throw new Error('Discovery cancelled');
 
-  const paths = [...rows.values()].flatMap(row => row.avatar_path?.startsWith(row.id + '/') ? [row.avatar_path] : []);
+  return mapDiscoveryRows([...rows.values()], signal);
+}
+
+export async function mapDiscoveryRows(rows: DiscoveryRow[], signal: AbortSignal): Promise<DiscoverStudent[]> {
+  const paths = rows.flatMap(row => row.avatar_path?.startsWith(row.id + '/') ? [row.avatar_path] : []);
   const urls = new Map<string, string>();
   // Request signed URLs in batches. Missing or replaced photos use the fallback.
   for (let offset = 0; offset < paths.length; offset += 100) {
@@ -53,7 +57,7 @@ export async function loadDiscoverStudents(accountId: string, signal: AbortSigna
       // Profile discovery still succeeds when Storage is temporarily unavailable.
     }
   }
-  return [...rows.values()].map(row => ({
+  return rows.map(row => ({
     id: row.id, name: row.full_name ?? '', avatarUrl: urls.get(row.avatar_path ?? '') ?? '',
     university: row.university ?? '', degree: row.degree ?? '', degreeLevel: row.degree_level ?? '',
     major: row.academic_major ?? '', year: row.study_year ?? 0, bio: row.bio ?? '',

@@ -88,6 +88,42 @@ export const supabase = {
     async remove(paths){localStorage.removed=paths[0];return {}}
   }}},
   rpc(name,v){
+    // Simulated Step 10 RPC responses. SQL ranking and security are tested separately.
+    if(name.startsWith('search_skillo_'))return {async abortSignal(){
+      window.searchCalls=(window.searchCalls||0)+1;
+      const q=v.p_query.toLowerCase().trim(), f=v.p_filters||{};
+      // Deliberately ignore AbortSignal so the browser test exercises stale-response protection.
+      await new Promise(resolve=>setTimeout(resolve,q==='dana'?650:80));
+      if(localStorage.searchMode==='error')return {error:{message:'fixture search error'}};
+      if(localStorage.searchMode==='empty')return {data:{items:[],total:0}};
+      const aliases={'кбту':'kazakh-british technical university','қбту':'kazakh-british technical university','kbtu':'kazakh-british technical university','английский':'english','ағылшын тілі':'english','компьютерные науки':'computer science'};
+      const norm=value=>aliases[String(value||'').toLowerCase()]||String(value||'').toLowerCase();
+      const matches=(value,term=q)=>!term||norm(value).includes(norm(term));
+      const profiles=[...rows,...JSON.parse(localStorage.searchExtra||'[]')].filter(p=>p.id!==actor()&&p.setup_complete);
+      let items=[];
+      if(name==='search_skillo_students'){
+        items=profiles.filter(p=>[p.full_name,p.university,p.academic_major,p.bio,...(p.skills_to_teach||[]),...(p.skills_to_learn||[])].some(value=>matches(value))
+          &&(!f.skill||(f.direction!=='learn'&&(p.skills_to_teach||[]).some(s=>norm(s)===f.skill))||(f.direction!=='teach'&&(p.skills_to_learn||[]).some(s=>norm(s)===f.skill)))
+          &&matches(p.university,f.university||'')&&matches(p.academic_major,f.major||'')
+          &&(!f.teach||(p.skills_to_teach||[]).some(s=>matches(s,f.teach)))&&(!f.learn||(p.skills_to_learn||[]).some(s=>matches(s,f.learn)))
+          &&(!f.format||p.meeting_format===f.format||p.meeting_format==='both')&&(!f.days||f.days.every(d=>p.available_days.includes(d)))
+          &&(!f.minimum||(p.id==='b'?100:10)>=f.minimum))
+          .map(p=>({...p,relevance:norm(p.full_name)===q?100:60,compatibility:p.id==='b'?100:10}));
+        items.sort((a,b)=>b.relevance-a.relevance||b.compatibility-a.compatibility||a.id.localeCompare(b.id));
+      }else if(name==='search_skillo_skills'){
+        const groups=new Map();for(const p of profiles){for(const [kind,values] of [['teaching',p.skills_to_teach||[]],['learning',p.skills_to_learn||[]]]){
+          for(const label of new Set(values)){const key=norm(label);if(!matches(label))continue;if(!groups.has(key))groups.set(key,{key,label,teaching:0,learning:0,students:0,relevance:100,upcoming:meetupRows().some(m=>!m.cancelled_at&&norm(m.topic)===key),previews:[]});
+            const group=groups.get(key);group[kind]++;if(!group.previews.some(x=>x.id===p.id)){group.students++;group.previews.push({id:p.id,name:p.full_name});}
+          }
+        }}
+        items=[...groups.values()].filter(s=>(!f.teaching||s.teaching)&&(!f.learning||s.learning)&&(!f.upcoming||s.upcoming)).sort((a,b)=>a.key.localeCompare(b.key));
+      }else{
+        items=meetupRows().filter(m=>m.members.includes(actor())||!m.cancelled_at).filter(m=>[m.title,m.topic,m.description,m.organizer_name,m.category,m.meeting_format].some(value=>matches(value))
+          &&(!f.skill||norm(m.topic)===f.skill)&&(!f.category||m.category===f.category)&&(!f.format||m.meeting_format===f.format)&&(!f.capacity||m.members.length<m.capacity))
+          .map(m=>{const {meeting_link,location,members,...summary}=m;return {...summary,relevance:100,joined:members.includes(actor()),participant_count:members.length};});
+      }
+      return {data:{total:items.length,items:items.slice(v.p_offset,v.p_offset+v.p_limit)}};
+    }};
     if(name==='list_chats')return {async abortSignal(){
       if(v.p_after)return {data:[]};
       return {data:chatRows().filter(c=>c.members.includes(actor())).filter(c=>c.messages.length||chatMode(c)==='friends'||chatMode(c)==='intro').map(c=>{

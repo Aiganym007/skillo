@@ -4,7 +4,7 @@ import { localDateTime } from '@/services/meetupLogic';
 
 type AvatarCache = Map<string, { url: string; expires: number }>;
 export type MeetupAvatarCache = AvatarCache;
-interface MeetupRow {
+export interface MeetupRow {
   id: string;
   title: string;
   description: string;
@@ -60,6 +60,10 @@ export async function loadMeetups(signal: AbortSignal, cache: AvatarCache): Prom
     if (next === after) throw new Error('Invalid meetup cursor');
     after = next;
   }
+  return mapMeetupRows(rows, signal, cache);
+}
+
+export async function mapMeetupRows(rows: MeetupRow[], signal: AbortSignal, cache: AvatarCache): Promise<MeetupSummary[]> {
   if (signal.aborted) throw new Error('Cancelled');
   for (const [path, entry] of cache) if (entry.expires <= Date.now()) cache.delete(path);
   await signAvatars(rows.flatMap(row => row.organizer_avatar_path?.startsWith(row.organizer_id + '/') ? [row.organizer_avatar_path] : []), cache, signal);
