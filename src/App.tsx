@@ -20,6 +20,7 @@ import { ProgressPage } from '@/pages/ProgressPage';
 import { AchievementsPage } from '@/pages/AchievementsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { SearchPage } from '@/pages/SearchPage';
 
 function RequireAuth() {
   const { isAuthenticated, profileLoading, profileFailed, photoWarning } = useApp();
@@ -50,6 +51,7 @@ export default function App() {
               <Route path="/setup" element={<ProfileSetupPage />} />
               <Route element={<AppLayout />}>
                 <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/search" element={<SearchPage />} />
                 <Route path="/discover" element={<DiscoverPage />} />
                 <Route path="/meetups" element={<MeetupsPage />} />
                 <Route path="/friends" element={<FriendsPage />} />

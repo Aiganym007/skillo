@@ -159,7 +159,7 @@ export function AppLayout() {
           <div className="lg:hidden">
             <Logo size="sm" showText={false} />
           </div>
-          <div className="mx-auto hidden md:block">
+          <div className="mx-auto min-w-0 md:block">
             <GlobalSearch />
           </div>
           <div className="ml-auto flex items-center gap-2 md:ml-0">

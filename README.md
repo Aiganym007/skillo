@@ -431,3 +431,147 @@ PostgreSQL and kept in memory; large inboxes may benefit from server-side
 inbox pagination and more targeted unread queries. Recent messages load first;
 server search pages older results. Drafts are local to the page session.
 Signed avatar URLs use the existing Step 07 private Storage model.
+
+## Step 10 global search
+
+The application header now provides authenticated live suggestions on desktop
+and mobile, with full results at `/search`. Students, skills and meetups use
+real database records. Use the tabs and filters to narrow results, open a
+student profile, send or respond to a friend request, open an eligible private
+conversation, or view and join or leave a meetup. Search never retrieves chat
+messages or conversation previews. In-conversation search remains in Messages.
+The skill drilldown shows students teaching or learning the exact normalized
+skill and upcoming meetups with a relevant topic.
+
+### Supabase setup
+
+1. Ensure Steps 06–09 have already been applied to the existing project.
+2. Open **SQL Editor → New query** in the same Supabase project, use the
+   `postgres` role, paste the entire
+   [20261220010000_global_search.sql](supabase/migrations/20261220010000_global_search.sql)
+   file and run it once. The transaction creates an internal search schema,
+   alias catalog, search indexes and three authenticated RPCs. It enables
+   the supported `pg_trgm` extension if needed, using an existing installation
+   regardless of its schema. If the project disallows extension creation,
+   enable `pg_trgm` in **Database → Extensions** before retrying the full file.
+   Existing profiles, tags, meetups, friendships, messaging, private Storage
+   and previously applied migrations are preserved.
+3. Verify `search_skillo_students`, `search_skillo_skills`, and
+   `search_skillo_meetups` exist in the public schema. The `skillo_search` schema
+   is internal and requires no Data API configuration. Existing Step 09
+   Realtime and private channel settings continue to apply.
+4. Start the frontend and sign in as a completed student. Search for a real
+   peer or meetup. The search error state indicates a connection or RPC issue
+   and can be retried. No environment variable changes are required.
+
+The extension supports indexed literal substring and trigram candidate search.
+See [Supabase extensions](https://supabase.com/docs/guides/database/extensions)
+and [PostgreSQL pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html).
+
+### Ranking, normalization and filters
+
+Text is normalized with Unicode NFKC, whitespace collapse, trimming and case
+folding. The catalog snapshot comes from the existing `src/data/education.ts`
+and the curated groups in `src/data/searchAliases.ts`. It covers canonical
+university and academic major names, their EN/RU/KZ aliases, common skills,
+meetup categories and formats. Original profile and meetup text is displayed.
+Aliases support known equivalents, including KBTU / КБТУ / ҚБТУ, Programming /
+Программирование / Бағдарламалау, and English / Английский / Ағылшын тілі.
+Unknown labels remain searchable as entered. Translation coverage is limited to the maintained alias catalog. Other text
+uses literal and local fuzzy matching.
+Future catalog updates should include a new migration to synchronize the
+private alias snapshot with the frontend catalog.
+
+For each field, the direct relevance scores are 100 for an exact normalized
+match, 80 for a prefix, 60 for a literal partial match and 40 for one edit
+(insertion, deletion, substitution or adjacent transposition) in a word of
+at least four characters. Known aliases use the applicable score minus 5.
+A known alias cannot fuzzy-match a different known group. Biography and
+meetup description use literal matching. If the complete query does not
+match strongly, all space-separated words can match different fields and the
+weakest word's score minus 10 is considered. The best applicable score wins.
+Single-character queries require an exact label match. Literal highlights are
+rendered as React text and `mark` elements.
+
+Student ordering is relevance descending, existing Step 07 compatibility
+score descending, then UUID ascending. The database implements the same
+50/15/15/10/10 compatibility formula as `computeMatch` for global ordering
+and minimum-score filtering; the UI reuses `computeMatch` for matching
+reasons. Text relevance is the primary ranking criterion. Future compatibility
+formula changes require a forward migration and updated parity tests. Student filters combine university, major, teaching and
+learning skill, format, all selected days, and minimum compatibility.
+
+Skills are grouped by normalized canonical label, counting distinct
+completed peers per teaching or learning role. Java and JavaScript have
+separate keys and counts. A partial query may return both at different
+relevance levels; exact drilldown and known-skill filters distinguish them.
+Skills rank by relevance, distinct student count, then normalized key.
+Meetup topic matching for skill drilldown uses exact aliases or whole phrases;
+only upcoming non-cancelled events qualify. Skill filters combine teaching,
+learning and upcoming meetup availability.
+
+Meetup ordering is relevance, then upcoming / running / completed / cancelled,
+then start time and UUID. Personal past and cancelled meetups remain visible
+only to participants, consistent with `list_meetups`. Category, format, local
+calendar date and available capacity filters combine. Actual meetup details
+and participation continue to use the Step 08 authorized RPCs.
+
+### Security and performance
+
+The three search functions are read-only, authenticated security-definer RPCs
+with fixed search paths, explicit field projections and authorization checks.
+Student search excludes the viewer and incomplete profiles. Skill counts and
+previews use that same discoverable population. Meetup responses omit private
+links and locations, including for members, and follow existing visibility.
+No new table grants or permissions on existing profiles, chat, friendship or
+meetup data are introduced. The private alias table has RLS enabled and no
+client privileges. Authenticated profile and tag writes have schema usage and
+execute rights on the two pure text normalization functions required for
+expression-index maintenance. Catalog and ranking helpers stay restricted. Avatars use the existing private signed URL workflow.
+
+Typing is debounced by 300 ms. The quick dropdown requests three rows per
+category and All requests four per category. Category pages request 20 rows
+with server-side filters, exact counts and stable ordering. RPC limits are
+1–40 rows, 120 normalized query characters, 4 KB of filters, and offsets up to
+10,000. Empty text without a selected skill does not issue a search request.
+Indexed trigram candidates and normalized tag lookups narrow work before
+ranking; when the database collation cannot produce trigrams for a fuzzy
+term, the database falls back to direct ranking. Large broad queries and exact
+counts can still require scanning many authorized records. Offset pages are
+stable for an unchanged data snapshot; inserts, edits and deletes can shift
+page boundaries. Hosted performance at production scale still needs measuring.
+
+Requests are aborted on changes, and stale results are ignored. Short-lived
+results and avatar URLs are cached within a mounted account. Search refreshes
+on account profile changes, meetup revisions/participation changes, window
+focus and every 30 seconds while active; friendship state comes directly from
+the shared friendship context. Recent searches store at most eight terms per
+account in local browser storage. They are cleared from the search dropdown.
+Account switching remounts account-scoped state. No search history is sent to
+Supabase as a separate record.
+
+### Testing
+
+- `npm run build`, `npm run typecheck`, `npm run lint`.
+- `node --experimental-strip-types --test tests/*.test.mjs` exercises matching,
+  education, meetups, messaging and search utilities.
+- `PGLITE_MODULE=/absolute/path/to/@electric-sql/pglite/dist/index.js node --experimental-strip-types tests/discover.database.mjs`
+  applies Steps 06–10 to disposable PostgreSQL fixtures with `pg_trgm`, and
+  exercises authorization, index-assisted candidates, alias counts, rankings,
+  filters, pagination, score parity and existing feature regressions.
+- With Vite running on `127.0.0.1:5197` and Playwright installed, run
+  `PLAYWRIGHT_MODULE=/absolute/path/to/playwright/index.mjs node tests/global-search.browser.mjs`.
+  Also run `tests/discover.browser.mjs`, `tests/meetup.browser.mjs` and
+  `tests/messaging.browser.mjs` with the same environment. Set
+  `BROWSER_ENGINE=webkit` to use WebKit if available. Browser tests intercept
+  Supabase and block external requests, while the database tests run locally.
+
+Hosted verification after migration: use two completed profiles and one
+incomplete profile. Search names, university abbreviations, majors and
+skills in all three languages. Try a typo, compare Java and JavaScript,
+combine filters, navigate result pages, open profiles, send/accept a friend
+request and open messaging. Join and leave a search-result meetup and confirm
+its private details are visible only to participants. Test an empty search,
+no results, keyboard navigation, mobile search, clear history, account
+switching, and refresh. Confirm canceled meetups remain visible only to
+members, and existing profiles, messages and meetups remain available.

@@ -58,7 +58,7 @@ function MeetupFacts({ meetup }: { meetup: MeetupSummary }) {
   </div>;
 }
 
-function MeetupCard({ meetup, onOpen }: { meetup: MeetupSummary; onOpen: (edit?: boolean) => void }) {
+export function MeetupCard({ meetup, onOpen, title, topic }: { meetup: MeetupSummary; onOpen: (edit?: boolean) => void; title?: React.ReactNode; topic?: React.ReactNode }) {
   const { t, l } = useLanguage();
   const { user, meetupState } = useApp();
   const Icon = categoryIcon[meetup.category];
@@ -69,9 +69,9 @@ function MeetupCard({ meetup, onOpen }: { meetup: MeetupSummary; onOpen: (edit?:
       <span className={`chip ${status === 'upcoming' ? 'bg-primary-50 text-primary-700' : 'bg-surface text-ink-muted'}`}>{t(`meetups.status.${status}`)}</span>
     </div>
     <h3 className="mt-3 break-words font-bold leading-snug text-ink">
-      <button type="button" className="text-left hover:text-primary-600 hover:underline" onClick={() => onOpen()}>{meetup.title}</button>
+      <button type="button" className="text-left hover:text-primary-600 hover:underline" onClick={() => onOpen()}>{title ?? meetup.title}</button>
     </h3>
-    <p className="mt-1 break-words text-xs font-semibold text-primary-600">{l(meetup.topic)}</p>
+    <p className="mt-1 break-words text-xs font-semibold text-primary-600">{topic ?? l(meetup.topic)}</p>
     <p className="mt-1.5 line-clamp-2 break-words text-sm leading-relaxed text-ink-muted">{meetup.description}</p>
     <div className="mt-4"><MeetupFacts meetup={meetup} /></div>
     <div className="mt-4 flex items-center gap-3">
@@ -157,7 +157,7 @@ function MeetupForm({ meetup, privateDetails, onSaved, onCancel }: {
   </form>;
 }
 
-function MeetupDetailsModal({ meetup, editInitially, onClose }: { meetup: MeetupSummary; editInitially: boolean; onClose: () => void }) {
+export function MeetupDetailsModal({ meetup, editInitially, onClose }: { meetup: MeetupSummary; editInitially: boolean; onClose: () => void }) {
   const { t, l } = useLanguage();
   const { meetupState, user } = useApp();
   const [editing, setEditing] = useState(editInitially);
